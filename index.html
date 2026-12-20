@@ -1,1 +1,2464 @@
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LunaMood 3D - บันทึกรอบเดือน อารมณ์ และไพ่ยิปซีแมวกาแล็กซี่</title>
 
+  <!-- Google Fonts: Kanit & Mali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js CDN (with SVG fallback inside code) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* =====================================================================
+       4 ธีมฉากหลังที่แตกต่างชัดเจน + แสงออโร่าพริ้ว + Glassmorphism
+       เริ่มต้น: Galaxy Aurora – Gentle Mystery
+       Mystic Indigo (#342B68) | Aurora Lavender (#A99BD8)
+       Celestial Mint (#8FCFC5) | Stardust Rose (#F0D9E8)
+       ===================================================================== */
+    :root,
+    body[data-theme="aurora"] {
+      --bg-1: #342B68;
+      --bg-2: #282058;
+      --bg-3: #1e3354;
+      --bg-4: #151230;
+      --aurora-a: rgba(169, 155, 216, 0.72);
+      --aurora-b: rgba(143, 207, 197, 0.65);
+      --aurora-c: rgba(240, 217, 232, 0.50);
+      --card-bg: rgba(52, 43, 104, 0.52);
+      --card-border: rgba(169, 155, 216, 0.44);
+      --accent-glow: rgba(143, 207, 197, 0.58);
+    }
+    body[data-theme="rainbow"] {
+      --bg-1: #3e286b;
+      --bg-2: #5a2b69;
+      --bg-3: #1e5263;
+      --bg-4: #241740;
+      --aurora-a: rgba(255, 216, 138, 0.65);
+      --aurora-b: rgba(255, 166, 205, 0.65);
+      --aurora-c: rgba(125, 230, 214, 0.68);
+      --card-bg: rgba(68, 42, 106, 0.48);
+      --card-border: rgba(255, 216, 138, 0.45);
+      --accent-glow: rgba(255, 192, 214, 0.62);
+    }
+    body[data-theme="rosequartz"] {
+      --bg-1: #5c2a54;
+      --bg-2: #7a3b61;
+      --bg-3: #4a2359;
+      --bg-4: #2b132e;
+      --aurora-a: rgba(247, 186, 214, 0.74);
+      --aurora-b: rgba(252, 202, 174, 0.62);
+      --aurora-c: rgba(196, 164, 232, 0.55);
+      --card-bg: rgba(94, 42, 82, 0.48);
+      --card-border: rgba(247, 202, 224, 0.48);
+      --accent-glow: rgba(247, 186, 214, 0.65);
+    }
+    body[data-theme="midnight"] {
+      --bg-1: #0c1433;
+      --bg-2: #12234a;
+      --bg-3: #0d3a4f;
+      --bg-4: #06091a;
+      --aurora-a: rgba(88, 208, 235, 0.62);
+      --aurora-b: rgba(116, 146, 240, 0.58);
+      --aurora-c: rgba(143, 207, 197, 0.48);
+      --card-bg: rgba(16, 28, 66, 0.58);
+      --card-border: rgba(88, 208, 235, 0.40);
+      --accent-glow: rgba(88, 208, 235, 0.58);
+    }
+    body[data-theme="dreamyrainbow"] {
+      --bg-1: #6b3b6e;
+      --bg-2: #5c4b8a;
+      --bg-3: #3b6f8c;
+      --bg-4: #2c2459;
+      --aurora-a: rgba(255, 183, 213, 0.78);
+      --aurora-b: rgba(255, 230, 153, 0.68);
+      --aurora-c: rgba(143, 230, 214, 0.72);
+      --card-bg: rgba(74, 52, 114, 0.46);
+      --card-border: rgba(255, 214, 235, 0.55);
+      --accent-glow: rgba(255, 224, 166, 0.68);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Kanit', 'Mali', sans-serif;
+      color: #f8f2ff;
+      background: linear-gradient(145deg, var(--bg-1) 0%, var(--bg-2) 38%, var(--bg-3) 72%, var(--bg-4) 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      transition: background 0.5s ease;
+    }
+
+    /* Animated Aurora Ribbons */
+    .aurora-layer {
+      position: fixed;
+      inset: -20%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      transition: opacity 0.5s ease;
+    }
+    .aurora-layer.is-off { opacity: 0; }
+    .aurora-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(76px);
+      mix-blend-mode: screen;
+      animation: auroraFloat 14s ease-in-out infinite alternate;
+    }
+    .aurora-blob.b1 {
+      width: 66vw; height: 66vw; top: -14%; left: -12%;
+      background: radial-gradient(circle, var(--aurora-a), transparent 66%);
+    }
+    .aurora-blob.b2 {
+      width: 62vw; height: 62vw; top: 18%; right: -16%;
+      background: radial-gradient(circle, var(--aurora-b), transparent 66%);
+      animation-delay: -5s;
+    }
+    .aurora-blob.b3 {
+      width: 70vw; height: 70vw; bottom: -22%; left: 10%;
+      background: radial-gradient(circle, var(--aurora-c), transparent 66%);
+      animation-delay: -9s;
+    }
+    @keyframes auroraFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(6%, -7%) scale(1.16); }
+    }
+
+    /* Canvas Glitter (4-Point Stars + Tap Sparkles) */
+    #glitterCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Glassmorphism Cards */
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 10px 32px rgba(10, 8, 28, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    .glass-soft {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Interactive Buttons & Highlights */
+    .btn-interactive {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .btn-interactive:hover {
+      transform: translateY(-1px) scale(1.02);
+      border-color: rgba(240, 217, 232, 0.78);
+      box-shadow: 0 0 16px rgba(169, 155, 216, 0.42);
+    }
+    .btn-interactive:active { transform: scale(0.95); }
+    .btn-active-glow {
+      background: linear-gradient(135deg, rgba(169, 155, 216, 0.95), rgba(143, 207, 197, 0.92)) !important;
+      border-color: #F0D9E8 !important;
+      color: #1c1638 !important;
+      box-shadow: 0 0 20px var(--accent-glow), inset 0 1px 3px rgba(255, 255, 255, 0.6) !important;
+      transform: scale(1.02);
+    }
+    .btn-galaxy {
+      background: linear-gradient(135deg, #4b3e96 0%, #A99BD8 48%, #8FCFC5 100%);
+      background-size: 180% 180%;
+      border: 1px solid rgba(240, 217, 232, 0.62);
+      box-shadow: 0 6px 20px rgba(143, 207, 197, 0.34);
+      transition: all 0.22s ease;
+      cursor: pointer;
+    }
+    .btn-galaxy:hover {
+      background-position: right center;
+      box-shadow: 0 0 22px rgba(240, 217, 232, 0.56);
+      transform: translateY(-1px) scale(1.015);
+    }
+    .btn-galaxy:active { transform: scale(0.96); }
+
+    /* Mood Slider */
+    input[type="range"].mood-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #342B68 0%, #A99BD8 36%, #8FCFC5 70%, #F0D9E8 100%);
+      outline: none;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(169, 155, 216, 0.44);
+    }
+    input[type="range"].mood-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #F0D9E8;
+      border: 3px solid #A99BD8;
+      box-shadow: 0 0 14px rgba(143, 207, 197, 0.92);
+      cursor: pointer;
+    }
+
+    /* Sparkling Daily Log Sliders */
+    input[type="range"].sparkle-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(169,155,216,0.24), rgba(143,207,197,0.32), rgba(240,217,232,0.30));
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].sparkle-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #F0D9E8;
+      border: 2.5px solid #8FCFC5;
+      box-shadow: 0 0 12px rgba(240, 217, 232, 0.86);
+      cursor: pointer;
+    }
+    .sparkle-row-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 10px 12px;
+      transition: all 0.22s ease;
+    }
+    .sparkle-row-card.is-lit {
+      background: linear-gradient(135deg, rgba(169, 155, 216, 0.24), rgba(143, 207, 197, 0.20));
+      border-color: rgba(240, 217, 232, 0.58);
+      box-shadow: 0 0 14px rgba(143, 207, 197, 0.26);
+    }
+    .sparkle-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e9e0f5;
+      transition: all 0.2s ease;
+    }
+    .sparkle-badge.is-lit {
+      background: linear-gradient(135deg, #A99BD8, #8FCFC5);
+      border-color: #F0D9E8;
+      color: #1c1638;
+      font-weight: 600;
+      box-shadow: 0 0 10px rgba(143, 207, 197, 0.48);
+    }
+
+    /* Tarot: Breathing Halo + Curved Card Fan + 3D Flip + Sparkle Burst */
+    .breathing-halo {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(240,217,232,0.38), rgba(169,155,216,0.30) 46%, rgba(143,207,197,0.22) 68%, transparent 78%);
+      border: 1.5px solid rgba(240, 217, 232, 0.60);
+      box-shadow: 0 0 38px rgba(143, 207, 197, 0.50), inset 0 0 24px rgba(169, 155, 216, 0.40);
+      animation: breathePulse 4.6s ease-in-out infinite;
+    }
+    @keyframes breathePulse {
+      0%, 100% { transform: scale(0.90); opacity: 0.78; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .tarot-fan-scroll {
+      display: flex;
+      align-items: flex-end;
+      overflow-x: auto;
+      padding: 28px 24px 26px;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tarot-fan-scroll::-webkit-scrollbar { height: 5px; }
+    .tarot-fan-scroll::-webkit-scrollbar-thumb {
+      background: linear-gradient(90deg, #A99BD8, #8FCFC5, #F0D9E8);
+      border-radius: 999px;
+    }
+    .tarot-pick-card {
+      flex: 0 0 74px;
+      height: 118px;
+      margin-left: -18px;
+      border-radius: 13px;
+      background: linear-gradient(155deg, #433482 0%, #251d52 55%, #1d354f 100%);
+      border: 1.5px solid #e7c2d7;
+      box-shadow: 0 8px 18px rgba(10, 6, 22, 0.55), inset 0 0 12px rgba(143, 207, 197, 0.25);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-snap-align: center;
+      position: relative;
+      transform: translateY(var(--arc-y, 0px)) rotate(var(--arc-rot, 0deg));
+    }
+    .tarot-pick-card:first-child { margin-left: 0; }
+    .tarot-pick-card:hover,
+    .tarot-pick-card:active {
+      z-index: 20;
+      transform: translateY(-20px) rotate(0deg) scale(1.12);
+      border-color: #8FCFC5;
+      box-shadow: 0 0 24px rgba(143, 207, 197, 0.78), 0 0 12px rgba(240, 217, 232, 0.65);
+    }
+
+    .tarot-stage {
+      perspective: 1100px;
+      width: 230px;
+      height: 356px;
+      margin: 0 auto;
+      position: relative;
+    }
+    .tarot-card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tarot-card-inner.is-flipped { transform: rotateY(180deg); }
+    .tarot-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      border: 2px solid rgba(240, 217, 232, 0.82);
+      box-shadow: 0 16px 38px rgba(12, 8, 28, 0.55), 0 0 26px rgba(143, 207, 197, 0.34);
+    }
+    .tarot-back {
+      background: linear-gradient(155deg, #3c3172 0%, #241d4a 55%, #1e334a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tarot-front {
+      background: linear-gradient(160deg, #43367d 0%, #292252 55%, #233b4f 100%);
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+    }
+
+    #tarotSparkleBurst {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 15;
+    }
+    .sparkle-particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff, #F0D9E8 45%, #8FCFC5 75%, transparent 90%);
+      animation: burstOut 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes burstOut {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25); opacity: 0; }
+    }
+
+    .modal-body-scroll {
+      max-height: 68vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-body-scroll::-webkit-scrollbar { width: 5px; }
+    .modal-body-scroll::-webkit-scrollbar-thumb {
+      background: rgba(169, 155, 216, 0.45);
+      border-radius: 999px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeUp 0.28s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body data-theme="aurora" class="antialiased">
+
+  <!-- แถบแสงออโร่าพริ้ว -->
+  <div id="auroraLayer" class="aurora-layer">
+    <div class="aurora-blob b1"></div>
+    <div class="aurora-blob b2"></div>
+    <div class="aurora-blob b3"></div>
+  </div>
+
+  <!-- เลเยอร์กลิตเตอร์รูปดาว 4 แฉกวิบวับหลากสี -->
+  <canvas id="glitterCanvas"></canvas>
+
+  <!-- Toast แจ้งเตือน -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass-card border border-[#F0D9E8]/55 text-xs font-medium text-white shadow-lg opacity-0 pointer-events-none transition-all duration-300"></div>
+
+  <!-- หน้าจอล็อก PIN 4 หลัก -->
+  <div id="pinLockScreen" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-6 bg-[#181434]/95 backdrop-blur-md">
+    <div class="glass-card rounded-3xl p-6 w-full max-w-xs text-center space-y-5">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-[#A99BD8]/30 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#F0D9E8]" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold">ใส่รหัสผ่าน PIN 4 หลัก</h2>
+        <p class="text-xs text-[#dfd6f2] mt-1">เพื่อเข้าใช้งาน LunaMood 3D</p>
+      </div>
+      <div id="pinDots" class="flex justify-center gap-3">
+        <span class="w-3.5 h-3.5 rounded-full border border-[#8FCFC5]"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-[#8FCFC5]"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-[#8FCFC5]"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-[#8FCFC5]"></span>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5 text-sm font-semibold">
+        <button type="button" data-pin="1" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">1</button>
+        <button type="button" data-pin="2" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">2</button>
+        <button type="button" data-pin="3" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">3</button>
+        <button type="button" data-pin="4" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">4</button>
+        <button type="button" data-pin="5" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">5</button>
+        <button type="button" data-pin="6" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">6</button>
+        <button type="button" data-pin="7" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">7</button>
+        <button type="button" data-pin="8" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">8</button>
+        <button type="button" data-pin="9" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">9</button>
+        <button type="button" id="pinClearBtn" class="btn-interactive py-3 rounded-2xl glass-soft text-xs text-[#F0D9E8]">ล้าง</button>
+        <button type="button" data-pin="0" class="pin-key btn-interactive py-3 rounded-2xl glass-soft">0</button>
+        <button type="button" id="pinBackBtn" class="btn-interactive py-3 rounded-2xl glass-soft text-xs">ลบ</button>
+      </div>
+      <p id="pinErrorMsg" class="text-[11px] text-rose-300 h-4"></p>
+    </div>
+  </div>
+
+  <!-- โครงหลักแอป -->
+  <div class="relative z-10 w-full max-w-md mx-auto min-h-screen flex flex-col px-3 pt-3 pb-24">
+
+    <!-- Header กะทัดรัด (ปุ่ม 34px ไอคอน 17px) -->
+    <header class="glass-card rounded-3xl px-4 py-2.5 flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#A99BD8] via-[#8FCFC5] to-[#F0D9E8] flex items-center justify-center shadow-md">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-[#221a47]" fill="currentColor">
+            <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold leading-tight text-white">LunaMood 3D</h1>
+          <p id="headerDateText" class="text-[11px] text-[#F0D9E8]/90 leading-tight"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="toggleThemePanelBtn" type="button" aria-label="ปรับธีมและกลิตเตอร์" class="btn-interactive w-[34px] h-[34px] rounded-full glass-soft flex items-center justify-center text-[#F0D9E8]">
+          <svg viewBox="0 0 24 24" class="w-[17px] h-[17px]" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 011.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/>
+          </svg>
+        </button>
+        <button id="openPredictionBtn" type="button" aria-label="ดูการคาดการณ์" class="btn-interactive w-[34px] h-[34px] rounded-full bg-gradient-to-br from-[#A99BD8]/65 to-[#8FCFC5]/55 border border-[#F0D9E8]/65 flex items-center justify-center text-[#F0D9E8]">
+          <svg viewBox="0 0 24 24" class="w-[17px] h-[17px]" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>
+          </svg>
+        </button>
+        <button id="openAudioBtn" type="button" aria-label="เพลงฮีลใจ 6 เพลง" class="btn-interactive w-[34px] h-[34px] rounded-full glass-soft flex items-center justify-center text-[#8FCFC5]">
+          <svg viewBox="0 0 24 24" class="w-[17px] h-[17px]" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+        </button>
+        <button id="openSettingsBtn" type="button" aria-label="ตั้งค่า" class="btn-interactive w-[34px] h-[34px] rounded-full glass-soft flex items-center justify-center text-[#A99BD8]">
+          <svg viewBox="0 0 24 24" class="w-[17px] h-[17px]" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h.01A1.65 1.65 0 0010 3.09V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h.01a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.01a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- แผงเลือกธีมฉากหลัง & กลิตเตอร์ (ซ่อนอัตโนมัติหลังเลือกธีม) -->
+    <section id="themePanel" class="hidden glass-card rounded-3xl p-3.5 mb-3 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-[#F0D9E8]">โทนสีฉากหลัง & กลิตเตอร์ดาว</span>
+        <div class="flex items-center gap-1.5">
+          <button id="toggleAuroraBtn" type="button" class="btn-interactive px-2.5 py-1 rounded-full text-[10px] font-semibold bg-[#A99BD8]/35 border border-[#8FCFC5]/55 text-white">แสงออโร่า: เปิด</button>
+          <button id="closeThemePanelBtn" type="button" class="btn-interactive px-2.5 py-1 rounded-full text-[10px] font-semibold glass-soft text-[#F0D9E8]">เสร็จสิ้น</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-5 gap-1.5">
+        <button type="button" data-theme-choice="aurora" class="theme-choice-btn btn-interactive rounded-2xl p-1.5 glass-soft text-center text-[10px] font-semibold">
+          <span class="block h-5 rounded-lg mb-1" style="background:linear-gradient(120deg,#342B68,#A99BD8,#8FCFC5,#F0D9E8)"></span>ออโร่า
+        </button>
+        <button type="button" data-theme-choice="rainbow" class="theme-choice-btn btn-interactive rounded-2xl p-1.5 glass-soft text-center text-[10px] font-semibold">
+          <span class="block h-5 rounded-lg mb-1" style="background:linear-gradient(120deg,#ffd88a,#ffa6cd,#7de6d6)"></span>เรนโบว์
+        </button>
+        <button type="button" data-theme-choice="dreamyrainbow" class="theme-choice-btn btn-interactive rounded-2xl p-1.5 glass-soft text-center text-[10px] font-semibold">
+          <span class="block h-5 rounded-lg mb-1" style="background:linear-gradient(120deg,#ffb7d5,#ffd6a5,#fff3b0,#b7f0d6,#a8dcff,#d4b5ff)"></span>สายรุ้งฟุ้ง
+        </button>
+        <button type="button" data-theme-choice="rosequartz" class="theme-choice-btn btn-interactive rounded-2xl p-1.5 glass-soft text-center text-[10px] font-semibold">
+          <span class="block h-5 rounded-lg mb-1" style="background:linear-gradient(120deg,#f7bad6,#fccaae,#c4a4e8)"></span>โรสควอตซ์
+        </button>
+        <button type="button" data-theme-choice="midnight" class="theme-choice-btn btn-interactive rounded-2xl p-1.5 glass-soft text-center text-[10px] font-semibold">
+          <span class="block h-5 rounded-lg mb-1" style="background:linear-gradient(120deg,#0c1433,#58d0eb,#7492f0)"></span>มิดไนท์
+        </button>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-[11px] text-[#e7dff7] whitespace-nowrap">กลิตเตอร์</span>
+        <input id="glitterSlider" type="range" min="0" max="100" value="75" class="mood-slider" />
+        <span id="glitterValText" class="text-[11px] font-bold text-[#8FCFC5] w-9 text-right">75%</span>
+      </div>
+    </section>
+
+    <!-- ================= TAB 1: หน้าแรก ================= -->
+    <main id="tabHome" class="tab-panel active space-y-3">
+      <section class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div id="phaseBadge" class="px-3 py-1 rounded-full bg-[#A99BD8]/30 border border-[#8FCFC5]/45 text-[11px] font-semibold text-[#F0D9E8]">กำลังคำนวณ...</div>
+          <span class="text-[10px] text-[#dcd3f2]/85">ลากหมุนน้องลูน่า 360°</span>
+        </div>
+
+        <div class="grid grid-cols-12 items-center gap-2">
+          <!-- วงแหวนรอบเดือน -->
+          <div class="col-span-4 flex flex-col items-center">
+            <div class="relative w-24 h-24">
+              <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8"/>
+                <circle id="cycleRingProgress" cx="50" cy="50" r="41" fill="none" stroke="url(#ringGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="257.6" stroke-dashoffset="128"/>
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#8FCFC5"/>
+                    <stop offset="52%" stop-color="#A99BD8"/>
+                    <stop offset="100%" stop-color="#F0D9E8"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="cycleDayNumber" class="text-xl font-bold leading-none text-white">1</span>
+                <span class="text-[9px] text-[#e6ddf7] mt-0.5">วันที่ของรอบ</span>
+              </div>
+            </div>
+            <span id="cycleDaySub" class="text-[10px] text-[#e6ddf7]/90 mt-1">วันที่ 1 / 28</span>
+          </div>
+
+          <!-- น้องลูน่า 3 มิติ -->
+          <div class="col-span-4 flex items-center justify-center">
+            <div id="avatar3dContainer" class="w-[120px] h-[155px] cursor-grab active:cursor-grabbing touch-none flex items-center justify-center"></div>
+          </div>
+
+          <!-- การ์ดพลังงาน + นับถอยหลัง + แต่งตัว + ไพ่ -->
+          <div class="col-span-4 flex flex-col gap-1.5">
+            <div class="p-2 rounded-2xl glass-soft text-center">
+              <div class="text-[9px] text-[#dfd6f2]">พลังงาน</div>
+              <div id="energyBadgeText" class="text-xs font-bold text-[#8FCFC5]">78%</div>
+            </div>
+            <div class="p-2 rounded-2xl glass-soft text-center">
+              <div class="text-[9px] text-[#F0D9E8]">รอบเดือนถัดไป</div>
+              <div id="nextPeriodMini" class="text-xs font-bold text-white">อีก 27 วัน</div>
+            </div>
+            <button id="openDressUpBtn" type="button" class="btn-interactive py-1.5 px-2 rounded-2xl bg-[#A99BD8]/35 border border-[#F0D9E8]/55 text-[10px] font-bold text-white flex items-center justify-center gap-1">
+              <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10a2 2 0 002 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/></svg>
+              <span>แต่งตัวลูน่า</span>
+            </button>
+            <button id="openTarotQuickBtn" type="button" class="btn-interactive btn-galaxy py-1.5 px-2 rounded-2xl text-[10px] font-bold text-white flex items-center justify-center gap-1">
+              <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="11" r="3"/></svg>
+              <span>ไพ่ 78 ใบ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- กล่องข้อความฮีลใจ -->
+        <div class="rounded-2xl bg-[#201945]/60 border border-[#F0D9E8]/28 px-3.5 py-2.5 text-center">
+          <p id="healingMessageText" class="text-xs leading-relaxed text-[#F0D9E8]">“วันนี้ใจดีกับตัวเองอีกนิดนะคะ พักหายใจลึกๆ แล้วค่อยๆ ไปทีละก้าวก็เก่งมากแล้ว”</p>
+        </div>
+
+        <!-- เกจอารมณ์ประจำวัน 1–5 -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white">ปรับเกจอารมณ์วันนี้</span>
+            <span id="moodBadgeText" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#A99BD8]/35 border border-[#8FCFC5]/50 text-[#F0D9E8]">3/5 • ยิ้มละมุน</span>
+          </div>
+          <input id="moodSlider" type="range" min="1" max="5" step="1" value="3" class="mood-slider" />
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-mood="1" class="mood-btn btn-interactive py-2 rounded-2xl glass-soft flex flex-col items-center gap-1 text-[10px] font-semibold text-[#F0D9E8]">
+              <span class="w-3 h-3 rounded-full bg-[#6d79b3] shadow-[0_0_8px_rgba(109,121,179,0.7)]"></span><span>ล้า</span>
+            </button>
+            <button type="button" data-mood="2" class="mood-btn btn-interactive py-2 rounded-2xl glass-soft flex flex-col items-center gap-1 text-[10px] font-semibold text-[#F0D9E8]">
+              <span class="w-3 h-3 rounded-full bg-[#A99BD8] shadow-[0_0_8px_rgba(169,155,216,0.7)]"></span><span>ใจบาง</span>
+            </button>
+            <button type="button" data-mood="3" class="mood-btn btn-interactive py-2 rounded-2xl glass-soft flex flex-col items-center gap-1 text-[10px] font-semibold text-[#F0D9E8]">
+              <span class="w-3 h-3 rounded-full bg-[#8FCFC5] shadow-[0_0_8px_rgba(143,207,197,0.8)]"></span><span>ละมุน</span>
+            </button>
+            <button type="button" data-mood="4" class="mood-btn btn-interactive py-2 rounded-2xl glass-soft flex flex-col items-center gap-1 text-[10px] font-semibold text-[#F0D9E8]">
+              <span class="w-3 h-3 rounded-full bg-[#e6b3d0] shadow-[0_0_8px_rgba(230,179,208,0.8)]"></span><span>สดใส</span>
+            </button>
+            <button type="button" data-mood="5" class="mood-btn btn-interactive py-2 rounded-2xl glass-soft flex flex-col items-center gap-1 text-[10px] font-semibold text-[#F0D9E8]">
+              <span class="w-3 h-3 rounded-full bg-[#F0D9E8] shadow-[0_0_10px_rgba(240,217,232,0.95)]"></span><span>วิ้งวับ</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ปุ่มลัดบันทึกรายวัน -->
+      <section class="grid grid-cols-4 gap-2">
+        <button type="button" data-quick-log="flow" class="quick-log-btn btn-interactive glass-card rounded-2xl p-2.5 flex flex-col items-center gap-1.5">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#F0D9E8]" fill="currentColor"><path d="M12 2.7s-7 7.6-7 12.6a7 7 0 0014 0C19 10.3 12 2.7 12 2.7z"/></svg>
+          <span class="text-[10px] font-semibold">ประจำเดือน</span>
+        </button>
+        <button type="button" data-quick-log="symptom" class="quick-log-btn btn-interactive glass-card rounded-2xl p-2.5 flex flex-col items-center gap-1.5">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#8FCFC5]" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+          <span class="text-[10px] font-semibold">อาการ</span>
+        </button>
+        <button type="button" data-quick-log="body" class="quick-log-btn btn-interactive glass-card rounded-2xl p-2.5 flex flex-col items-center gap-1.5">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#A99BD8]" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>
+          <span class="text-[10px] font-semibold">ร่างกาย</span>
+        </button>
+        <button type="button" data-quick-log="note" class="quick-log-btn btn-interactive glass-card rounded-2xl p-2.5 flex flex-col items-center gap-1.5">
+          <svg viewBox="0 0 24 24" class="w-6 h-6 text-[#F0D9E8]" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          <span class="text-[10px] font-semibold">โน้ต/สติกเกอร์</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ================= TAB 2: ปฏิทินรายเดือน ================= -->
+    <section id="tabCalendar" class="tab-panel space-y-3">
+      <div class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <button id="prevMonthBtn" type="button" aria-label="เดือนก่อนหน้า" class="btn-interactive w-9 h-9 rounded-2xl glass-soft flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="text-center">
+            <h2 id="calMonthYear" class="text-sm font-bold text-white">ธันวาคม 2569</h2>
+            <p class="text-[10px] text-[#dfd6f2]">แตะวันที่เพื่อดูหรือบันทึกข้อมูล</p>
+          </div>
+          <button id="nextMonthBtn" type="button" aria-label="เดือนถัดไป" class="btn-interactive w-9 h-9 rounded-2xl glass-soft flex items-center justify-center">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+        <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-[#e6ddf7]/80 pb-1">
+          <span>อา.</span><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+        <div class="flex items-center justify-center gap-4 pt-2 border-t border-white/10 text-[10px] text-[#e6ddf7]">
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#F0D9E8] inline-block"></i>ประจำเดือน</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#8FCFC5] inline-block"></i>ตกไข่</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full border border-[#A99BD8] inline-block"></i>วันนี้</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: พิธีเปิดไพ่ยิปซีแมวกาแล็กซี่ 78 ใบ (3 ขั้นตอน) ================= -->
+    <section id="tabTarot" class="tab-panel space-y-3">
+      <div class="glass-card rounded-3xl p-4 space-y-3 text-center">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-white">ไพ่ยิปซีแมวกาแล็กซี่</h2>
+          <div class="flex items-center gap-1.5">
+            <span id="deckCounterBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#A99BD8]/30 border border-[#8FCFC5]/50 text-[#F0D9E8]">เปิดแล้ว 0 / 78 ใบ</span>
+            <button id="resetDeckBtn" type="button" class="btn-interactive px-2 py-0.5 rounded-full text-[10px] glass-soft text-[#e6ddf7]">สับใหม่</button>
+          </div>
+        </div>
+
+        <!-- ขั้นที่ 1: ตั้งสมาธิ + น้องแมวกาแล็กซี่ขนฟู Bézier SVG กอดพระจันทร์เสี้ยว -->
+        <div id="tarotStepFocus" class="py-3 space-y-4">
+          <div class="flex justify-center">
+            <div class="breathing-halo flex items-center justify-center">
+              <svg viewBox="0 0 120 120" class="w-24 h-24 drop-shadow-[0_0_12px_rgba(240,217,232,0.55)]">
+                <defs>
+                  <linearGradient id="moonGradCute" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#F0D9E8"/>
+                    <stop offset="100%" stop-color="#8FCFC5"/>
+                  </linearGradient>
+                  <linearGradient id="catFurGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="100%" stop-color="#F0D9E8"/>
+                  </linearGradient>
+                </defs>
+                <path d="M68 18 C36 20, 20 50, 32 78 C42 100, 72 108, 92 92 C70 96, 52 82, 48 60 C44 40, 54 25, 68 18 Z" fill="url(#moonGradCute)"/>
+                <circle cx="92" cy="30" r="2.5" fill="#F0D9E8"/>
+                <circle cx="84" cy="20" r="1.5" fill="#8FCFC5"/>
+                <circle cx="24" cy="40" r="2" fill="#A99BD8"/>
+                <path d="M48 64 C44 48, 56 42, 62 52 C66 49, 74 49, 78 52 C84 42, 96 48, 92 64 C98 78, 88 90, 70 90 C52 90, 42 78, 48 64 Z" fill="url(#catFurGrad)" stroke="#A99BD8" stroke-width="2"/>
+                <path d="M51 54 L53 47 L59 53 Z" fill="#F0D9E8"/>
+                <path d="M89 54 L87 47 L81 53 Z" fill="#F0D9E8"/>
+                <circle cx="62" cy="68" r="3.8" fill="#342B68"/>
+                <circle cx="78" cy="68" r="3.8" fill="#342B68"/>
+                <circle cx="63.3" cy="66.6" r="1.3" fill="#fff"/>
+                <circle cx="79.3" cy="66.6" r="1.3" fill="#fff"/>
+                <ellipse cx="55" cy="74" rx="4.2" ry="2.4" fill="#e6a8c6" opacity="0.85"/>
+                <ellipse cx="85" cy="74" rx="4.2" ry="2.4" fill="#e6a8c6" opacity="0.85"/>
+                <path d="M66.5 74 Q68.5 77 70 74 Q71.5 77 73.5 74" stroke="#342B68" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                <ellipse cx="50" cy="78" rx="4.5" ry="3.2" fill="#fff" stroke="#A99BD8" stroke-width="1.5"/>
+              </svg>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-white">ขั้นที่ 1 • ตั้งสมาธิและหายใจลึกๆ</h3>
+            <p class="text-[11px] text-[#e6ddf7] leading-relaxed">หลับตาเบาๆ หายใจเข้า-ออกตามวงกลมแสง<br/>นึกถึงคำถามหรือเรื่องที่อยากให้แมวกาแล็กซี่ช่วยดึงสติ</p>
+          </div>
+          <input id="tarotIntentionInput" type="text" placeholder="พิมพ์คำถามหรือความตั้งใจวันนี้ (ไม่บังคับ)" class="w-full px-3.5 py-2.5 rounded-2xl glass-soft text-xs text-white placeholder:text-[#cbbfe6] focus:outline-none focus:border-[#8FCFC5]" />
+          <button id="tarotReadyBtn" type="button" class="w-full btn-interactive btn-galaxy py-3 rounded-2xl text-xs font-bold text-white">พร้อมแล้ว เลือกไพ่เลย</button>
+        </div>
+
+        <!-- ขั้นที่ 2: แผ่สำรับไพ่โค้งแบบพัด ลายหลัง Galaxy Cat กรอบทองโรสโกลด์ -->
+        <div id="tarotStepSpread" class="hidden py-2 space-y-3">
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-white">ขั้นที่ 2 • เลื่อนแล้วแตะเลือกไพ่ที่ดึงดูดใจ</h3>
+            <p id="tarotSpreadHint" class="text-[11px] text-[#e6ddf7]">สำรับคงเหลือ 78 ใบ (สลับแบบสุ่ม Fisher-Yates)</p>
+          </div>
+          <div id="tarotFanContainer" class="tarot-fan-scroll"></div>
+          <button id="tarotBackToFocusBtn" type="button" class="btn-interactive px-4 py-2 rounded-2xl glass-soft text-[11px] font-semibold text-[#F0D9E8]">กลับไปตั้งสมาธิใหม่</button>
+        </div>
+
+        <!-- ขั้นที่ 3: เปิดไพ่ทำนาย 3D Reveal + Sparkle Burst -->
+        <div id="tarotStepReveal" class="hidden py-2 space-y-4">
+          <div class="tarot-stage">
+            <div id="tarotSparkleBurst"></div>
+            <div id="tarotCardInner" class="tarot-card-inner">
+              <div class="tarot-face tarot-back">
+                <svg viewBox="0 0 120 180" class="w-4/5 h-4/5 opacity-95">
+                  <rect x="6" y="6" width="108" height="168" rx="14" fill="none" stroke="#e7c2d7" stroke-width="1.6"/>
+                  <rect x="12" y="12" width="96" height="156" rx="10" fill="none" stroke="#8FCFC5" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/>
+                  <path d="M68 54a24 24 0 100 42 18 18 0 110-42z" fill="#F0D9E8"/>
+                  <circle cx="60" cy="128" r="7" fill="#F0D9E8"/>
+                  <circle cx="47" cy="116" r="4.5" fill="#F0D9E8"/><circle cx="73" cy="116" r="4.5" fill="#F0D9E8"/>
+                  <circle cx="55" cy="108" r="3.8" fill="#8FCFC5"/><circle cx="65" cy="108" r="3.8" fill="#8FCFC5"/>
+                  <circle cx="32" cy="40" r="2" fill="#8FCFC5"/><circle cx="88" cy="46" r="2" fill="#F0D9E8"/>
+                </svg>
+              </div>
+              <div id="tarotFrontFace" class="tarot-face tarot-front"></div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#201945]/75 border border-[#8FCFC5]/35 p-3.5 space-y-2 text-center">
+            <p id="tarotSavedIntention" class="text-[10px] text-[#8FCFC5] hidden"></p>
+            <p id="tarotMeaningText" class="text-xs leading-relaxed text-[#F0D9E8]"></p>
+            <div class="flex gap-2 pt-1">
+              <button id="saveTarotToNoteBtn" type="button" class="flex-1 btn-interactive btn-galaxy py-2.5 rounded-2xl text-xs font-bold text-white">บันทึกลงโน้ตวันนี้</button>
+              <button id="tarotPickAgainBtn" type="button" class="btn-interactive px-4 py-2.5 rounded-2xl glass-soft text-xs font-semibold text-[#F0D9E8]">เปิดใบใหม่</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: สถิติและกราฟ ================= -->
+    <section id="tabStats" class="tab-panel space-y-3">
+      <div class="glass-card rounded-3xl p-4 space-y-4">
+        <div>
+          <h2 class="text-sm font-bold text-white">สถิติอารมณ์ของคุณ</h2>
+          <p class="text-[11px] text-[#e6ddf7]">สรุปจำนวนวันที่บันทึกแต่ละระดับอารมณ์</p>
+        </div>
+        <div id="moodChartContainer" class="h-36 w-full"></div>
+
+        <div class="border-t border-white/10 pt-3">
+          <h3 class="text-xs font-bold text-white mb-2">อาการทางกายที่พบบ่อย</h3>
+          <div id="symptomStatsContainer" class="space-y-2 text-xs text-[#F0D9E8]"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+          <div class="rounded-2xl glass-soft p-3 text-center">
+            <div class="text-[10px] text-[#dfd6f2]">จำนวนวันที่บันทึก</div>
+            <div id="statTotalDays" class="text-lg font-bold text-[#F0D9E8]">0</div>
+          </div>
+          <div class="rounded-2xl glass-soft p-3 text-center">
+            <div class="text-[10px] text-[#dfd6f2]">ความยาวรอบเดือนตั้งไว้</div>
+            <div id="statCycleLen" class="text-lg font-bold text-[#8FCFC5]">28 วัน</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- แถบนำทางล่างกะทัดรัด (ไอคอน 20px คมชัด) -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-md glass-card rounded-3xl p-1.5 grid grid-cols-4 gap-1">
+    <button type="button" data-tab="tabHome" class="nav-btn btn-interactive btn-active-glow py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-[10px] font-semibold">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>
+      <span>หน้าแรก</span>
+    </button>
+    <button type="button" data-tab="tabCalendar" class="nav-btn btn-interactive py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#F0D9E8]">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>ปฏิทิน</span>
+    </button>
+    <button type="button" data-tab="tabTarot" class="nav-btn btn-interactive py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#F0D9E8]">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="11" r="3"/></svg>
+      <span>ไพ่ยิปซี</span>
+    </button>
+    <button type="button" data-tab="tabStats" class="nav-btn btn-interactive py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[#F0D9E8]">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>สถิติ</span>
+    </button>
+  </nav>
+
+  <!-- ================= Modal: แต่งตัวลูน่า 3D ================= -->
+  <div id="dressUpModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-3 bg-[#14102b]/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">แต่งตัวลูน่า 3D</h3>
+          <p class="text-[11px] text-[#8FCFC5]">เปลี่ยนแล้วเห็นผลทันที และบันทึกอัตโนมัติในเครื่อง</p>
+        </div>
+        <button type="button" data-close="dressUpModal" class="btn-interactive w-8 h-8 rounded-full glass-soft flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-4 modal-body-scroll space-y-4">
+        <div>
+          <div class="text-xs font-bold text-[#F0D9E8] mb-2">สีผิว (Skin Tone)</div>
+          <div id="skinOptionsRow" class="grid grid-cols-5 gap-1.5"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-[#F0D9E8] mb-2">ทรงผม (Hairstyle)</div>
+          <div id="hairStyleOptionsRow" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-[#F0D9E8] mb-2">สีผม (Hair Color)</div>
+          <div id="hairColorOptionsRow" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-[#F0D9E8] mb-2">สีชุดเดรสคอบัว (Dress Color)</div>
+          <div id="dressColorOptionsRow" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-white/10 flex gap-2">
+        <button id="resetAvatarStyleBtn" type="button" class="btn-interactive px-4 py-2.5 rounded-2xl glass-soft text-xs font-semibold text-[#F0D9E8]">ค่าเริ่มต้น</button>
+        <button type="button" data-close="dressUpModal" class="flex-1 btn-interactive btn-galaxy py-2.5 rounded-2xl text-xs font-bold text-white">เสร็จสิ้น</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal: บันทึกรายวัน ================= -->
+  <div id="entryModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-3 bg-[#14102b]/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">บันทึกรายวัน</h3>
+          <p id="entryModalDate" class="text-[11px] text-[#8FCFC5]"></p>
+        </div>
+        <button type="button" data-close="entryModal" class="btn-interactive w-8 h-8 rounded-full glass-soft flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-4 modal-body-scroll space-y-4">
+        <div class="sparkle-row-card space-y-2" id="flowCard">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white">ปริมาณประจำเดือน</span>
+            <span id="flowLabelBadge" class="sparkle-badge">ไม่มี</span>
+          </div>
+          <div id="flowHeartsRow" class="flex justify-center gap-3 py-1"></div>
+          <input id="flowSlider" type="range" min="0" max="4" step="1" value="0" class="sparkle-slider" />
+        </div>
+
+        <div class="rounded-2xl bg-gradient-to-br from-[#A99BD8]/25 via-[#8FCFC5]/20 to-[#F0D9E8]/20 border border-[#F0D9E8]/40 p-3.5 space-y-1.5">
+          <div class="text-[11px] font-bold text-[#8FCFC5]">ผลวิเคราะห์ & คำแนะนำฮีลกายฮีลใจ</div>
+          <div id="liveAdviceBox" class="text-xs leading-relaxed text-white space-y-1"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-white">อาการทางกาย (เลื่อนระดับ 0–5)</div>
+          <div id="symptomsSlidersContainer" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-white">สติกเกอร์ประจำวัน</div>
+          <div id="stickersRow" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="block">
+            <span class="text-[11px] text-[#e6ddf7]">อุณหภูมิ (°C)</span>
+            <input id="inputTemp" type="number" step="0.1" placeholder="36.5" class="mt-1 w-full px-3 py-2 rounded-2xl glass-soft text-xs text-white focus:outline-none focus:border-[#8FCFC5]" />
+          </label>
+          <label class="block">
+            <span class="text-[11px] text-[#e6ddf7]">น้ำหนัก (กก.)</span>
+            <input id="inputWeight" type="number" step="0.1" placeholder="52.0" class="mt-1 w-full px-3 py-2 rounded-2xl glass-soft text-xs text-white focus:outline-none focus:border-[#8FCFC5]" />
+          </label>
+        </div>
+
+        <label class="block">
+          <span class="text-[11px] text-[#e6ddf7]">โน้ตถึงตัวเอง</span>
+          <textarea id="inputNote" rows="2" placeholder="เขียนความรู้สึกดีๆ หรือสิ่งที่อยากจำไว้..." class="mt-1 w-full px-3 py-2 rounded-2xl glass-soft text-xs text-white focus:outline-none focus:border-[#8FCFC5]"></textarea>
+        </label>
+      </div>
+      <div class="px-5 py-3.5 border-t border-white/10 flex gap-2">
+        <button type="button" data-close="entryModal" class="btn-interactive px-4 py-2.5 rounded-2xl glass-soft text-xs font-semibold">ยกเลิก</button>
+        <button id="saveEntryBtn" type="button" class="flex-1 btn-interactive btn-galaxy py-2.5 rounded-2xl text-xs font-bold text-white">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal: คาดการณ์ล่วงหน้า ================= -->
+  <div id="predictionModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#14102b]/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl w-full max-w-sm p-5 space-y-4 text-center">
+      <h3 class="text-base font-bold text-white">คาดการณ์รอบถัดไป</h3>
+      <div class="space-y-2.5">
+        <div class="rounded-2xl bg-[#F0D9E8]/20 border border-[#F0D9E8]/45 p-3">
+          <div class="text-[11px] text-[#F0D9E8]">ประจำเดือนครั้งถัดไป</div>
+          <div id="predNextPeriod" class="text-lg font-bold text-white mt-0.5">-</div>
+        </div>
+        <div class="rounded-2xl bg-[#8FCFC5]/20 border border-[#8FCFC5]/45 p-3">
+          <div class="text-[11px] text-[#8FCFC5]">วันตกไข่ครั้งถัดไป</div>
+          <div id="predNextOvulation" class="text-lg font-bold text-white mt-0.5">-</div>
+        </div>
+      </div>
+      <p id="predGentleNote" class="text-xs text-[#e6ddf7] leading-relaxed"></p>
+      <button type="button" data-close="predictionModal" class="w-full btn-interactive btn-galaxy py-2.5 rounded-2xl text-xs font-bold text-white">รับทราบค่ะ</button>
+    </div>
+  </div>
+
+  <!-- ================= Modal: เสียงและเพลงฮีลใจ 6 เพลง ================= -->
+  <div id="audioModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#14102b]/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">เสียง & เพลงฮีลใจ</h3>
+          <p class="text-[10px] text-[#8FCFC5]">เลือกฟังได้ 6 บรรยากาศ (สังเคราะห์สดในเครื่อง)</p>
+        </div>
+        <button type="button" data-close="audioModal" class="btn-interactive w-8 h-8 rounded-full glass-soft flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div id="musicTracksGrid" class="grid grid-cols-2 gap-2"></div>
+        <div class="flex gap-2">
+          <button id="toggleMusicBtn" type="button" class="flex-1 btn-interactive py-2.5 rounded-2xl glass-soft text-xs font-bold">เพลงฮีลใจ: ปิด</button>
+          <button id="toggleSfxBtn" type="button" class="flex-1 btn-interactive py-2.5 rounded-2xl btn-active-glow text-xs font-bold">SFX: เปิด</button>
+        </div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-[#e6ddf7]"><span>ระดับเสียง</span><span id="volumeValText">40%</span></div>
+          <input id="volumeSlider" type="range" min="0" max="100" value="40" class="mood-slider" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal: ตั้งค่า ================= -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-3 bg-[#14102b]/80 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">ตั้งค่า & สำรองข้อมูล</h3>
+        <button type="button" data-close="settingsModal" class="btn-interactive w-8 h-8 rounded-full glass-soft flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-4 modal-body-scroll space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="block">
+            <span class="text-[#e6ddf7]">รอบเดือน (วัน)</span>
+            <input id="setCycleLen" type="number" min="20" max="45" value="28" class="mt-1 w-full px-3 py-2 rounded-2xl glass-soft text-white" />
+          </label>
+          <label class="block">
+            <span class="text-[#e6ddf7]">ระยะเวลาเป็น (วัน)</span>
+            <input id="setPeriodLen" type="number" min="2" max="10" value="4" class="mt-1 w-full px-3 py-2 rounded-2xl glass-soft text-white" />
+          </label>
+        </div>
+        <label class="flex items-center justify-between glass-soft rounded-2xl px-3.5 py-2.5 cursor-pointer">
+          <span>แสดงวันตกไข่บนปฏิทิน</span>
+          <input id="setShowOvulation" type="checkbox" checked class="w-4 h-4 accent-[#8FCFC5]" />
+        </label>
+        <div class="glass-soft rounded-2xl p-3 space-y-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span>เปิดใช้รหัสผ่าน PIN 4 หลัก</span>
+            <input id="setPinEnabled" type="checkbox" class="w-4 h-4 accent-[#8FCFC5]" />
+          </label>
+          <input id="setPinCode" type="password" maxlength="4" placeholder="ตั้งรหัส 4 หลัก (เช่น 1234)" class="w-full px-3 py-2 rounded-xl bg-white/10 text-white placeholder:text-[#cbbfe6]" />
+        </div>
+        <button id="saveSettingsBtn" type="button" class="w-full btn-interactive btn-galaxy py-2.5 rounded-2xl font-bold text-white">บันทึกการตั้งค่า</button>
+        <div class="rounded-2xl bg-[#201945]/55 border border-[#8FCFC5]/30 p-3 space-y-1 text-[10.5px] text-[#e6ddf7] leading-relaxed">
+          <div class="font-bold text-[#8FCFC5]">วิธีสำรองข้อมูลกันหาย (Backup)</div>
+          <p>ข้อมูลทั้งหมดถูกเก็บไว้ในเครื่อง (LocalStorage) เพื่อความเป็นส่วนตัว แนะนำให้กด <strong>สำรองไฟล์ JSON</strong> เดือนละ 1 ครั้งไปเก็บไว้ในเครื่องหรือ Google Drive และกด <strong>นำเข้าไฟล์ JSON</strong> เมื่อเปลี่ยนเครื่องหรือล้างเบราว์เซอร์ค่ะ</p>
+        </div>
+        <div class="border-t border-white/10 pt-3 grid grid-cols-2 gap-2">
+          <button id="exportJsonBtn" type="button" class="btn-interactive py-2.5 rounded-2xl glass-soft font-semibold">สำรองไฟล์ JSON</button>
+          <label class="btn-interactive py-2.5 rounded-2xl glass-soft font-semibold text-center cursor-pointer">
+            นำเข้าไฟล์ JSON
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <button id="openConfirmDeleteBtn" type="button" class="w-full btn-interactive py-2.5 rounded-2xl bg-rose-500/20 border border-rose-300/40 text-rose-200 font-semibold">ลบข้อมูลทั้งหมดในเครื่อง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modal: ยืนยันลบข้อมูล ================= -->
+  <div id="confirmDeleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#14102b]/88 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl w-full max-w-xs p-5 text-center space-y-4">
+      <h3 class="text-base font-bold text-rose-200">ยืนยันลบข้อมูลทั้งหมด?</h3>
+      <p class="text-xs text-[#e6ddf7]">ข้อมูลในเครื่องนี้จะถูกลบทั้งหมดและไม่สามารถกู้คืนได้ หากยังไม่ได้สำรองไฟล์ JSON ไว้ค่ะ</p>
+      <div class="flex gap-2">
+        <button type="button" data-close="confirmDeleteModal" class="flex-1 btn-interactive py-2.5 rounded-2xl glass-soft text-xs font-semibold">ยกเลิก</button>
+        <button id="confirmDeleteBtn" type="button" class="flex-1 btn-interactive py-2.5 rounded-2xl bg-rose-500/75 text-xs font-bold text-white">ลบทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /********************************************************************
+     * 1. ค่าคงที่และคลังข้อมูลภาษาไทย
+     ********************************************************************/
+    const STORAGE_KEY = 'lunamood3d_galaxy_v5';
+
+    const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+    const THAI_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+    const MOOD_LABELS = ['', 'อ่อนล้า', 'ใจบาง/งอแง', 'ยิ้มละมุน', 'สดใส', 'วิ้งวับสุดๆ'];
+    const FLOW_LABELS = ['ไม่มี', 'น้อยมาก', 'น้อย', 'ปานกลาง', 'มาก'];
+    const SYMPTOM_LEVEL_LABELS = ['ไม่มี', 'นิดหน่อย', 'เบาๆ', 'ปานกลาง', 'ค่อนข้างมาก', 'มาก'];
+
+    const SYMPTOMS_LIST = [
+      'ปวดท้องน้อย','ตัวบวม','คัดหน้าอก','ปวดหัว','อ่อนเพลีย','ง่วงนอน',
+      'หิวของหวาน','สิวขึ้น','ปวดหลัง','ท้องอืด','นอนไม่หลับ','รู้สึกสดชื่น'
+    ];
+    const SYMPTOM_ADVICE = {
+      'ปวดท้องน้อย': 'ลองประคบกระเป๋าน้ำร้อนอุ่นๆ และจิบชาขิงหรือน้ำอุ่นนะคะ จะช่วยให้กล้ามเนื้อคลายตัวขึ้น',
+      'ตัวบวม': 'ถ้าเริ่มรู้สึกตัวบวมๆ หน่วงๆ ลองแช่น้ำอุ่น ลดอาหารเค็มจัดเบาๆ และจิบน้ำเปล่าเพิ่มนะคะ',
+      'คัดหน้าอก': 'เลือกสวมเสื้อชั้นในที่นุ่มสบายไม่รัดแน่น จะช่วยให้รู้สึกโล่งและสบายตัวขึ้นมากค่ะ',
+      'ปวดหัว': 'พักสายตาจากหน้าจอสัก 10 นาที นวดเบาๆ ที่ขมับและดื่มน้ำเปล่าสักแก้วนะคะ',
+      'อ่อนเพลีย': 'วันนี้ลดความเร็วลงสัก 20% ดีไหมคะ ทำเท่าที่ไหวก็เก่งมากแล้ว',
+      'ง่วงนอน': 'ร่างกายกำลังขอเวลาชาร์จแบต ลองงีบสั้นๆ หรือขยับเวลานอนคืนนี้ให้เร็วขึ้นอีกนิดนะ',
+      'หิวของหวาน': 'อนุญาตตัวเองให้กินของอร่อยที่แฮปปี้ได้บ้างนะคะ เลือกแบบที่สบายท้องก็พอ',
+      'สิวขึ้น': 'ล้างหน้าเบาๆ พักการใช้สกินแคร์ที่แรงเกินไป และงดจับหน้าบ่อยๆ เดี๋ยวผิวก็ค่อยๆ ดีขึ้นค่ะ',
+      'ปวดหลัง': 'ยืดเหยียดเบาๆ หรือรองหมอนนุ่มๆ ที่หลังช่วงล่างเวลานั่งทำงานจะช่วยได้เยอะเลยค่ะ',
+      'ท้องอืด': 'เดินช้าๆ สัก 5-10 นาทีหลังมื้ออาหาร และดื่มน้ำอุ่นๆ จะช่วยให้สบายท้องขึ้นค่ะ',
+      'นอนไม่หลับ': 'ลองเปิดเพลงบรรเลงฮีลใจเบาๆ หายใจเข้าลึกๆ วางมือถือลงก่อนนอนสัก 20 นาทีนะคะ',
+      'รู้สึกสดชื่น': 'ยินดีกับวันสดใสค่ะ! เก็บพลังงานดีๆ นี้ไว้เติมใจให้ตัวเองในวันข้างหน้านะ'
+    };
+
+    const STICKERS_LIST = ['ดาว','จันทร์','ใจฟู','ชาอุ่น','พักผ่อน','สดใส','แมว','ฝนตก'];
+
+    const HEALING_BY_PHASE = {
+      period: [
+        'ขอบคุณร่างกายที่ทำงานหนักมาตลอดทั้งเดือน ช่วงนี้เป็นโหมดประหยัดพลังงาน ทำเท่าที่ไหวก็เก่งมากแล้ว',
+        'พกกระเป๋าน้ำร้อนไว้ใกล้ตัว จิบน้ำอุ่นบ่อยๆ จะช่วยให้สบายท้องขึ้นเยอะเลย',
+        'วันนี้ไม่ต้องเร่งรีบหรือสมบูรณ์แบบก็ได้ อนุญาตให้ตัวเองได้พักผ่อนแบบไม่รู้สึกผิดนะ'
+      ],
+      pms: [
+        'ช่วงนี้ฮอร์โมนกำลังเปลี่ยน ถ้าเริ่มรู้สึกตัวบวมๆ หน่วงๆ ลองแช่น้ำอุ่นหรือดื่มชาอุ่นๆ สักแก้วก็ดีนะ',
+        'ถ้าวันนี้ใจบางหรือหงุดหงิดง่ายกว่าปกติ ไม่ใช่ความผิดเราเลยนะ พักหายใจลึกๆ แล้วใจดีกับตัวเองหน่อยนะคะ',
+        'คืนนี้งดงานหนักๆ แล้วขยับเวลานอนเร็วขึ้นอีกนิด ร่างกายจะได้พักเต็มที่'
+      ],
+      ovulation: [
+        'ช่วงนี้พลังงานกำลังเปล่งประกายสุดๆ เหมาะกับการทำสิ่งที่ชอบหรือดูแลตัวเองเป็นพิเศษ',
+        'ออร่ากำลังจับ! อย่าลืมจิบน้ำเยอะๆ พักผ่อนให้พอ จะได้สดใสแบบนี้ไปนานๆ',
+        'ถ้าวันนี้รู้สึกมีไฟเป็นพิเศษ เก็บโมเมนต์นี้ไว้เติมพลังใจให้ตัวเองในวันข้างหน้าได้นะ'
+      ],
+      follicular: [
+        'ยินดีต้อนรับกลับสู่โหมดสดใส! ช่วงนี้พลังกายพลังใจกำลังค่อยๆ เติมเต็ม',
+        'ผิวกำลังดี ใจกำลังเบา เป็นช่วงเวลาที่เหมาะกับการดูแลตัวเองและเริ่มต้นไอเดียใหม่ๆ'
+      ]
+    };
+
+    /********************************************************************
+     * 2. ไพ่ยิปซีแมวกาแล็กซี่ครบสำรับใหญ่ 78 ใบ (Major 22 + Minor 56)
+     ********************************************************************/
+    const MAJOR_ARCANA = [
+      ['0','THE FOOL','แมวนักเดินทาง','เริ่มต้นใหม่ด้วยใจเบาๆ ปล่อยวางความกังวลแล้วสนุกกับการเดินทางนะ'],
+      ['I','THE MAGICIAN','แมวแม่มดน้อย','ไอเดียและพลังของคุณพร้อมแล้ว เชื่อมั่นในมือเล็กๆ ของตัวเองได้เลย'],
+      ['II','HIGH PRIESTESS','แมวหยั่งรู้','ลองหยุดฟังเสียงหัวใจตัวเองเงียบๆ คำตอบที่อ่อนโยนอยู่ข้างในแล้ว'],
+      ['III','THE EMPRESS','แมวราชินี','วันนี้เหมาะกับการดูแลตัวเองให้อิ่มเอม สบายกายสบายใจที่สุดเลย'],
+      ['IV','THE EMPEROR','แมวเจ้าบ้าน','ค่อยๆ จัดระเบียบสิ่งรอบตัวให้มั่นคง วางขอบเขตอย่างนุ่มนวลนะ'],
+      ['V','THE HIEROPHANT','แมวอาจารย์','ทบทวนสิ่งที่เรียนรู้มา หรือลองคุยกับคนที่ทำให้ใจสงบดูนะคะ'],
+      ['VI','THE LOVERS','แมวคลั่งรัก','กอดตัวเองแน่นๆ วันนี้ความรักและความเมตตาอยู่รอบตัวคุณเสมอ'],
+      ['VII','THE CHARIOT','แมวซิ่งทะลุมิติ','โฟกัสทีละอย่าง แล้วค่อยๆ ก้าวไปข้างหน้าอย่างมั่นใจนะ'],
+      ['VIII','STRENGTH','แมวใจฟู','ความเข้มแข็งไม่จำเป็นต้องเสียงดัง แค่อ่อนโยนกับตัวเองก็เก่งมากแล้ว'],
+      ['IX','THE HERMIT','แมวฤาษีขี้เซา','ขอเวลาส่วนตัวเงียบๆ ห่มผ้าอุ่นๆ ชาร์จแบตให้เต็มที่เลยนะ'],
+      ['X','WHEEL OF FORTUNE','แมวกงล้อดาว','ทุกจังหวะหมุนเปลี่ยนไปเสมอ เดี๋ยวเรื่องดีๆ ก็จะวนกลับมาหาคุณ'],
+      ['XI','JUSTICE','แมวตาชั่ง','ชั่งใจให้สมดุล เลือกสิ่งที่ยุติธรรมและใจดีกับตัวคุณเองที่สุด'],
+      ['XII','THE HANGED MAN','แมวห้อยหัว','ลองเปลี่ยนมุมมองหรือหยุดพักรอจังหวะที่ใช่ดู ไม่ต้องรีบนะ'],
+      ['XIII','DEATH','แมวเปลี่ยนขน','ทิ้งเรื่องที่เหนื่อยใจไว้ข้างหลัง เพื่อเปิดพื้นที่รับสิ่งใหม่ที่เบาสบายกว่า'],
+      ['XIV','TEMPERANCE','แมวชงชา','ค่อยๆ ปรับจังหวะชีวิตและอารมณ์ให้พอดีเหมือนชงชาอุ่นๆ สักแก้ว'],
+      ['XV','THE DEVIL','แมวเจ้าเล่ห์','รู้ทันความอยากและนิสัยเดิมๆ ให้รางวัลตัวเองได้แบบพอดีๆ นะ'],
+      ['XVI','THE TOWER','แมวปัดแก้ว','วันไหนแผนพังไม่เป็นไรเลย เริ่มจัดเรียงใหม่ให้ดีกว่าเดิมได้เสมอ'],
+      ['XVII','THE STAR','แมวดาวนำทาง','ความหวังและความสงบกำลังส่องแสงนำทางคุณอยู่ตรงหน้านะคะ'],
+      ['XVIII','THE MOON','แมวจันทรา','ช่วงเวลาอ่อนไหว ไม่ต้องรีบตัดสินใจ พักผ่อนฟังเสียงใจให้พอ'],
+      ['XIX','THE SUN','แมวอาบแดด','ความสดใสและพลังงานบวกกำลังโอบกอดคุณในวันนี้อยู่นะ'],
+      ['XX','JUDGEMENT','แมวปลุกพลัง','ชื่นชมตัวเองที่ผ่านเรื่องราวต่างๆ มาได้จนถึงวันนี้ เก่งมากจริงๆ'],
+      ['XXI','THE WORLD','แมวครองโลก','ภูมิใจกับความสำเร็จเล็กๆ ของวันนี้นะคะ ทุกอย่างสมบูรณ์ในแบบของมัน']
+    ];
+
+    const MINOR_SUITS = [
+      { key: 'CUPS', label: 'ชุดถ้วย', color: '#8FCFC5', msg: 'ดูแลความรู้สึกและหัวใจอย่างอ่อนโยน' },
+      { key: 'PENTACLES', label: 'ชุดเหรียญ', color: '#fde09b', msg: 'ใส่ใจร่างกาย ความมั่นคง และการพักผ่อนที่จับต้องได้' },
+      { key: 'SWORDS', label: 'ชุดดาบ', color: '#A99BD8', msg: 'วางความคิดที่หนักใจลง แล้วมองอย่างสบายใจขึ้น' },
+      { key: 'WANDS', label: 'ชุดไม้เท้า', color: '#F0D9E8', msg: 'เติมไฟและแรงบันดาลใจทีละนิดอย่างไม่กดดัน' }
+    ];
+    const MINOR_RANKS = [
+      ['ACE','เอซ'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6'],['7','7'],
+      ['8','8'],['9','9'],['10','10'],['PAGE','มหาดเล็ก'],['KNIGHT','อัศวิน'],['QUEEN','ราชินี'],['KING','ราชา']
+    ];
+
+    const TAROT_DECK = [
+      ...MAJOR_ARCANA.map((m, idx) => ({
+        id: idx, code: m[0], suitLabel: 'Major', eng: m[1], th: m[2], color: '#F0D9E8', meaning: m[3]
+      })),
+      ...MINOR_SUITS.flatMap((s, sIdx) =>
+        MINOR_RANKS.map((r, rIdx) => ({
+          id: 22 + sIdx * 14 + rIdx,
+          code: r[0],
+          suitLabel: s.label,
+          eng: `${r[0]} OF ${s.key}`,
+          th: `แมว${r[1]}${s.label.replace('ชุด','')}`,
+          color: s.color,
+          meaning: `${s.msg} • วันนี้ทำทุกอย่างด้วยจังหวะที่สบายใจและพอดีกับตัวเองนะคะ`
+        }))
+      )
+    ];
+
+    /********************************************************************
+     * 3. สถานะแอป & LocalStorage
+     ********************************************************************/
+    let appState = {
+      settings: {
+        cycleLength: 28,
+        periodLength: 4,
+        showOvulation: true,
+        pinEnabled: false,
+        pinCode: '',
+        theme: 'aurora',
+        auroraOn: true,
+        glitter: 75,
+        musicTrack: 'lavender',
+        avatar: {
+          skin: 'milk',
+          hairStyle: 'long',
+          hairColor: 'lavender',
+          dressColor: 'mintblue'
+        }
+      },
+      entries: {},
+      drawnTarotIndices: []
+    };
+
+    let selectedDateStr = formatDateKey(new Date());
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
+    let currentDrawnCard = null;
+    let currentTarotIntention = '';
+
+    function formatDateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function parseDateKey(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function formatThaiDate(d) {
+      return `วัน${THAI_DAYS[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            settings: {
+              ...appState.settings,
+              ...(parsed.settings || {}),
+              avatar: { ...appState.settings.avatar, ...((parsed.settings && parsed.settings.avatar) || {}) }
+            },
+            entries: parsed.entries || {},
+            drawnTarotIndices: Array.isArray(parsed.drawnTarotIndices) ? parsed.drawnTarotIndices : []
+          };
+        }
+      } catch (e) {}
+    }
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+    }
+    function getEntry(key) {
+      return appState.entries[key] || { mood: 3, flow: 0, symptomLevels: {}, symptoms: [], stickers: [], temp: '', weight: '', note: '' };
+    }
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.style.opacity = '1';
+      clearTimeout(box._t);
+      box._t = setTimeout(() => { box.style.opacity = '0'; }, 2400);
+    }
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+    }
+
+    /********************************************************************
+     * 4. คำนวณรอบเดือนและการคาดการณ์
+     ********************************************************************/
+    function getLastPeriodStart() {
+      const keys = Object.keys(appState.entries).filter(k => (appState.entries[k].flow || 0) > 0).sort();
+      if (!keys.length) {
+        const d = new Date();
+        d.setDate(d.getDate() - 12);
+        return d;
+      }
+      return parseDateKey(keys[keys.length - 1]);
+    }
+    function getCycleInfo(dateObj) {
+      const cycleLen = Number(appState.settings.cycleLength) || 28;
+      const periodLen = Number(appState.settings.periodLength) || 4;
+      const lastStart = getLastPeriodStart();
+      const diffMs = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()) - new Date(lastStart.getFullYear(), lastStart.getMonth(), lastStart.getDate());
+      const diffDays = Math.floor(diffMs / 86400000);
+      const cycleDay = ((diffDays % cycleLen) + cycleLen) % cycleLen + 1;
+      const ovulationDay = Math.max(8, cycleLen - 14);
+      let phase = 'follicular', phaseLabel = 'ช่วงหลังประจำเดือน (สดใส)', energy = 78;
+      if (cycleDay <= periodLen) { phase = 'period'; phaseLabel = 'ช่วงประจำเดือน (โหมดพักฟื้น)'; energy = 45; }
+      else if (cycleDay >= ovulationDay - 2 && cycleDay <= ovulationDay + 2) { phase = 'ovulation'; phaseLabel = 'ช่วงตกไข่ (ออร่าพุ่ง)'; energy = 85; }
+      else if (cycleDay >= cycleLen - 6) { phase = 'pms'; phaseLabel = 'ก่อนประจำเดือน (ใจบางเบาๆ)'; energy = 52; }
+      const daysToNext = cycleLen - cycleDay + 1;
+      const nextPeriodDate = new Date(dateObj);
+      nextPeriodDate.setDate(nextPeriodDate.getDate() + daysToNext);
+      const nextOvDate = new Date(nextPeriodDate);
+      nextOvDate.setDate(nextOvDate.getDate() - 14);
+      return { cycleDay, cycleLen, periodLen, ovulationDay, phase, phaseLabel, energy, daysToNext, nextPeriodDate, nextOvDate };
+    }
+
+    /********************************************************************
+     * 5. ระบบเสียง Web Audio API (SFX + เพลงฮีลใจเลือกได้ 6 เพลง)
+     ********************************************************************/
+    const MUSIC_TRACKS = [
+      { id: 'lavender', name: 'คืนดาวลาเวนเดอร์', type: 'sine', notes: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63], tempo: 2400 },
+      { id: 'musicbox', name: 'กล่องดนตรีกาแล็กซี่', type: 'triangle', notes: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46], tempo: 1150 },
+      { id: 'rain', name: 'ฝนพรำริมหน้าต่าง', type: 'noise', filterFreq: 900, tempo: 0 },
+      { id: 'waves', name: 'คลื่นทะเลนุ่มนวล', type: 'noise', filterFreq: 420, tempo: 0 },
+      { id: 'aurora', name: 'สายลมออโร่า', type: 'sine', notes: [220.00, 277.18, 329.63, 415.30, 329.63, 277.18], tempo: 2900 },
+      { id: 'piano', name: 'เปียโนอบอุ่น', type: 'triangle', notes: [293.66, 349.23, 440.00, 523.25, 440.00, 392.00, 349.23, 329.63], tempo: 1700 }
+    ];
+
+    let audioCtx = null, sfxEnabled = true, musicEnabled = false, masterVol = 0.4;
+    let musicTimer = null, noiseNode = null, noiseGain = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playSFX(type) {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const vol = masterVol * 0.14;
+        if (type === 'flip') {
+          [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(freq, now + i * 0.055);
+            g.gain.setValueAtTime(vol * 0.65, now + i * 0.055);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.28);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.3);
+          });
+          return;
+        }
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(type === 'tick' ? 760 : 587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(type === 'tick' ? 1080 : 880, now + 0.06);
+        gain.gain.setValueAtTime(vol * (type === 'tick' ? 0.55 : 0.8), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.11);
+      } catch (e) {}
+    }
+    function stopMusicStreams() {
+      clearInterval(musicTimer);
+      musicTimer = null;
+      if (noiseNode) {
+        try { noiseNode.stop(); } catch (e) {}
+        noiseNode.disconnect();
+        noiseNode = null;
+        noiseGain = null;
+      }
+    }
+    function toggleAmbientMusic(on) {
+      musicEnabled = on;
+      stopMusicStreams();
+      if (!on) return;
+      ensureAudio();
+      if (!audioCtx) return;
+
+      const track = MUSIC_TRACKS.find(t => t.id === appState.settings.musicTrack) || MUSIC_TRACKS[0];
+
+      if (track.type === 'noise') {
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = buffer;
+        noiseNode.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = track.filterFreq || 800;
+
+        noiseGain = audioCtx.createGain();
+        noiseGain.gain.value = masterVol * (track.id === 'rain' ? 0.08 : 0.06);
+
+        noiseNode.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+        noiseNode.start();
+        return;
+      }
+
+      let idx = 0;
+      const playNote = () => {
+        if (!musicEnabled || !audioCtx) return;
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = track.type;
+        osc.frequency.value = track.notes[idx % track.notes.length];
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        const dur = Math.max(1.2, track.tempo / 1000 * 1.15);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(masterVol * 0.055, now + (track.id === 'musicbox' ? 0.05 : 0.55));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.start(now); osc.stop(now + dur + 0.1);
+        idx++;
+      };
+      playNote();
+      musicTimer = setInterval(playNote, track.tempo);
+    }
+    function renderMusicTracks() {
+      const grid = document.getElementById('musicTracksGrid');
+      const activeId = appState.settings.musicTrack || 'lavender';
+      grid.innerHTML = MUSIC_TRACKS.map(t => `
+        <button type="button" data-track="${t.id}" class="btn-interactive py-2.5 px-2 rounded-2xl glass-soft text-[11px] font-semibold ${activeId === t.id ? 'btn-active-glow' : 'text-[#F0D9E8]'}">
+          ${t.name}
+        </button>`).join('');
+      grid.querySelectorAll('[data-track]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSFX('click');
+          appState.settings.musicTrack = btn.dataset.track;
+          saveData();
+          renderMusicTracks();
+          toggleAmbientMusic(true);
+          document.getElementById('toggleMusicBtn').textContent = 'เพลงฮีลใจ: เปิด';
+          document.getElementById('toggleMusicBtn').classList.add('btn-active-glow');
+          showToast(`กำลังเปิดเพลง: ${MUSIC_TRACKS.find(x => x.id === btn.dataset.track).name}`);
+        });
+      });
+    }
+
+    /********************************************************************
+     * 6. Canvas Glitter — กลิตเตอร์รูปดาว 4 แฉกวิบวับหลากสีตามธีม
+     ********************************************************************/
+    const THEME_SPARKLE_COLORS = {
+      aurora: ['#F0D9E8', '#8FCFC5', '#A99BD8', '#ffffff'],
+      rainbow: ['#ffd88a', '#ffa6cd', '#7de6d6', '#c5a3ff'],
+      dreamyrainbow: ['#ffb7d5', '#fff3b0', '#b7f0d6', '#a8dcff'],
+      rosequartz: ['#f7bad6', '#fccaae', '#c4a4e8', '#fff2f7'],
+      midnight: ['#58d0eb', '#7492f0', '#8FCFC5', '#e6f7ff']
+    };
+    const glitterCanvas = document.getElementById('glitterCanvas');
+    const glitterCtx = glitterCanvas.getContext('2d');
+    let glitterParticles = [], tapSparks = [];
+
+    function drawFourPointStar(ctx, x, y, r, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const inner = r * 0.28;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const a2 = a + Math.PI / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.lineTo(Math.cos(a2) * inner, Math.sin(a2) * inner);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function spawnTapSparkles(x, y) {
+      const colors = THEME_SPARKLE_COLORS[appState.settings.theme] || THEME_SPARKLE_COLORS.aurora;
+      for (let i = 0; i < 9; i++) {
+        const ang = (Math.PI * 2 * i) / 9 + Math.random() * 0.4;
+        const spd = 1.4 + Math.random() * 2.1;
+        tapSparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 4.5 + Math.random() * 3.5, life: 1, color: colors[i % colors.length] });
+      }
+    }
+    window.addEventListener('pointerdown', (e) => {
+      if ((appState.settings.glitter || 0) > 0) spawnTapSparkles(e.clientX, e.clientY);
+    });
+    function resizeGlitter() {
+      glitterCanvas.width = window.innerWidth;
+      glitterCanvas.height = window.innerHeight;
+    }
+    function initGlitter() {
+      resizeGlitter();
+      glitterParticles = Array.from({ length: 76 }, (_, idx) => ({
+        x: Math.random() * glitterCanvas.width,
+        y: Math.random() * glitterCanvas.height,
+        r: Math.random() * 5.2 + 2.4,
+        vy: Math.random() * 0.30 + 0.08,
+        a: Math.random(),
+        da: (Math.random() - 0.5) * 0.032,
+        cIdx: idx % 4
+      }));
+    }
+    function animateGlitter() {
+      glitterCtx.clearRect(0, 0, glitterCanvas.width, glitterCanvas.height);
+      const colors = THEME_SPARKLE_COLORS[appState.settings.theme] || THEME_SPARKLE_COLORS.aurora;
+      const intensity = (appState.settings.glitter || 0) / 100;
+      const count = Math.floor(glitterParticles.length * intensity);
+      for (let i = 0; i < count; i++) {
+        const p = glitterParticles[i];
+        p.y -= p.vy;
+        if (p.y < -8) { p.y = glitterCanvas.height + 8; p.x = Math.random() * glitterCanvas.width; }
+        p.a = Math.max(0.18, Math.min(1, p.a + p.da));
+        if (p.a === 0.18 || p.a === 1) p.da *= -1;
+        drawFourPointStar(glitterCtx, p.x, p.y, p.r, colors[p.cIdx], p.a * intensity * 0.92);
+      }
+      for (let i = tapSparks.length - 1; i >= 0; i--) {
+        const s = tapSparks[i];
+        s.x += s.vx; s.y += s.vy; s.life -= 0.035;
+        if (s.life <= 0) { tapSparks.splice(i, 1); continue; }
+        drawFourPointStar(glitterCtx, s.x, s.y, s.r * s.life, s.color, s.life);
+      }
+      requestAnimationFrame(animateGlitter);
+    }
+
+    /********************************************************************
+     * 7. อวาตารจิบิ 3D "ลูน่า" (Play Together Style + Wardrobe)
+     ********************************************************************/
+    const SKIN_TONES = [
+      { id: 'porcelain', label: 'ขาวมุก', top: '#fff5f2', bottom: '#f5ded8', svg: '#fff5f2' },
+      { id: 'milk', label: 'ครีมนม', top: '#fdeee4', bottom: '#f2cbb8', svg: '#f7d8ca' },
+      { id: 'peach', label: 'พีชอ่อน', top: '#fce2d2', bottom: '#e8b39b', svg: '#f0bfa8' },
+      { id: 'vanilla', label: 'วานิลลา', top: '#f5e4ca', bottom: '#dfc096', svg: '#ebd0ac' },
+      { id: 'honey', label: 'น้ำผึ้ง', top: '#ddb493', bottom: '#bd8d69', svg: '#c99b78' }
+    ];
+    const HAIR_STYLES = [
+      { id: 'long', label: 'ผมตรงยาว' },
+      { id: 'bob', label: 'ผมบ๊อบสั้น' },
+      { id: 'twintails', label: 'ทวินเทลน่ารัก' },
+      { id: 'bun', label: 'มวยผมดังโงะ' }
+    ];
+    const HAIR_COLORS = [
+      { id: 'lavender', label: 'Aurora Lavender', hex: 0xA99BD8, css: '#A99BD8' },
+      { id: 'milktea', label: 'น้ำตาลชานม', hex: 0x9c765e, css: '#9c765e' },
+      { id: 'chocolate', label: 'ช็อกโกแลต', hex: 0x4f352c, css: '#4f352c' },
+      { id: 'jetblack', label: 'ดำขลับ', hex: 0x26242b, css: '#26242b' },
+      { id: 'peachcaramel', label: 'พีชคาราเมล', hex: 0xb8806d, css: '#b8806d' },
+      { id: 'ashblonde', label: 'แอชบลอนด์', hex: 0xb8a68e, css: '#b8a68e' }
+    ];
+    const DRESS_COLORS = [
+      { id: 'mintblue', label: 'Celestial Mint', hex: 0x8FCFC5, css: '#8FCFC5' },
+      { id: 'dustyrose', label: 'Stardust Rose', hex: 0xF0D9E8, css: '#F0D9E8' },
+      { id: 'dustylavender', label: 'Aurora Lavender', hex: 0xA99BD8, css: '#A99BD8' },
+      { id: 'pearlcream', label: 'ครีมมุก', hex: 0xe3dacb, css: '#e3dacb' },
+      { id: 'matcha', label: 'เขียวมัทฉะ', hex: 0x76b892, css: '#76b892' }
+    ];
+
+    function getAvatarStyle() {
+      const av = (appState && appState.settings && appState.settings.avatar) || {};
+      return {
+        skin: av.skin || 'milk',
+        hairStyle: av.hairStyle || 'long',
+        hairColor: av.hairColor || 'lavender',
+        dressColor: av.dressColor || 'mintblue'
+      };
+    }
+
+    let scene = null, camera = null, renderer = null, avatarGroup = null, hairGroup = null;
+    let sparklesGroup = null, dressMat = null, hairMat = null, hairSheenMat = null, backHairMat = null;
+    let faceCanvas = null, faceCtx = null, faceTexture = null;
+    let targetRotY = 0, isDraggingAvatar = false, prevPointerX = 0;
+    let blinkTimer = 0, isBlinking = false, currentMood3D = 3;
+
+    function renderFallbackAvatarSVG(container) {
+      if (!container) return;
+      const st = getAvatarStyle();
+      const skin = SKIN_TONES.find(x => x.id === st.skin) || SKIN_TONES[0];
+      const hc = HAIR_COLORS.find(x => x.id === st.hairColor) || HAIR_COLORS[0];
+      const dc = DRESS_COLORS.find(x => x.id === st.dressColor) || DRESS_COLORS[0];
+      const backHair = st.hairStyle === 'bob'
+        ? `<path d="M40 70 C38 110, 48 122, 80 122 C112 122, 122 110, 120 70 C118 35, 42 35, 40 70 Z" fill="${hc.css}"/>`
+        : st.hairStyle === 'twintails'
+        ? `<ellipse cx="34" cy="96" rx="14" ry="30" fill="${hc.css}"/><ellipse cx="126" cy="96" rx="14" ry="30" fill="${hc.css}"/><circle cx="80" cy="66" r="36" fill="${hc.css}"/>`
+        : st.hairStyle === 'bun'
+        ? `<circle cx="80" cy="30" r="18" fill="${hc.css}"/><circle cx="80" cy="68" r="36" fill="${hc.css}"/>`
+        : `<path d="M40 70 C36 140, 48 165, 80 165 C112 165, 124 140, 120 70 C118 35, 42 35, 40 70 Z" fill="${hc.css}"/>`;
+
+      container.innerHTML = `
+        <svg viewBox="0 0 160 190" class="w-full h-full drop-shadow-lg" aria-label="น้องลูน่า">
+          ${backHair}
+          <path d="M62 115 L98 115 L112 162 L48 162 Z" fill="${dc.css}"/>
+          <path d="M48 158 Q80 168 112 158" stroke="#fff8f0" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="80" cy="76" rx="34" ry="30" fill="${skin.svg}"/>
+          <path d="M46 66 C50 40, 110 40, 114 66 C100 56, 60 56, 46 66 Z" fill="${hc.css}"/>
+          <circle cx="69" cy="76" r="5.5" fill="#342B68"/><circle cx="91" cy="76" r="5.5" fill="#342B68"/>
+          <circle cx="71" cy="74" r="2" fill="#fff"/><circle cx="93" cy="74" r="2" fill="#fff"/>
+          <ellipse cx="59" cy="84" rx="6" ry="3.5" fill="#f0b6c6"/><ellipse cx="101" cy="84" rx="6" ry="3.5" fill="#f0b6c6"/>
+          <path d="M74 86 Q80 91 86 86" stroke="#b3637d" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="80" cy="119" r="4.5" fill="#F0D9E8"/>
+        </svg>
+      `;
+    }
+
+    function drawChibiFaceTexture(mood = 3, blinking = false) {
+      if (!faceCtx || !faceCanvas) return;
+      const w = faceCanvas.width, h = faceCanvas.height;
+      faceCtx.clearRect(0, 0, w, h);
+
+      const st = getAvatarStyle();
+      const skin = SKIN_TONES.find(x => x.id === st.skin) || SKIN_TONES[0];
+      const sg = faceCtx.createRadialGradient(w * 0.5, h * 0.44, 30, w * 0.5, h * 0.5, w * 0.65);
+      sg.addColorStop(0, skin.top);
+      sg.addColorStop(1, skin.bottom);
+      faceCtx.fillStyle = sg;
+      faceCtx.fillRect(0, 0, w, h);
+
+      const blushAlpha = mood >= 4 ? 0.56 : 0.40;
+      [w * 0.36, w * 0.64].forEach(bx => {
+        const bg = faceCtx.createRadialGradient(bx, h * 0.58, 4, bx, h * 0.58, 34);
+        bg.addColorStop(0, `rgba(235, 148, 178, ${blushAlpha})`);
+        bg.addColorStop(1, 'rgba(235, 148, 178, 0)');
+        faceCtx.fillStyle = bg;
+        faceCtx.beginPath();
+        faceCtx.ellipse(bx, h * 0.58, 32, 18, 0, 0, Math.PI * 2);
+        faceCtx.fill();
+      });
+
+      const eyePositions = [w * 0.43, w * 0.57];
+      const eyeY = h * 0.49;
+
+      eyePositions.forEach((cx, i) => {
+        if (blinking) {
+          faceCtx.strokeStyle = '#342B68';
+          faceCtx.lineWidth = 6;
+          faceCtx.lineCap = 'round';
+          faceCtx.beginPath();
+          faceCtx.arc(cx, eyeY + 4, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+          faceCtx.stroke();
+        } else {
+          const eg = faceCtx.createLinearGradient(cx, eyeY - 22, cx, eyeY + 24);
+          eg.addColorStop(0, '#231c4a');
+          eg.addColorStop(0.5, '#594a8f');
+          eg.addColorStop(0.82, '#A99BD8');
+          eg.addColorStop(1, '#8FCFC5');
+          faceCtx.fillStyle = eg;
+          faceCtx.beginPath();
+          faceCtx.ellipse(cx, eyeY + 2, 18, 22, 0, 0, Math.PI * 2);
+          faceCtx.fill();
+
+          faceCtx.fillStyle = '#1f183d';
+          faceCtx.beginPath();
+          faceCtx.ellipse(cx, eyeY + 4, 9, 11, 0, 0, Math.PI * 2);
+          faceCtx.fill();
+
+          faceCtx.fillStyle = '#ffffff';
+          faceCtx.beginPath(); faceCtx.arc(cx - 6, eyeY - 8, 6.5, 0, Math.PI * 2); faceCtx.fill();
+          faceCtx.beginPath(); faceCtx.arc(cx + 6, eyeY + 9, 3.2, 0, Math.PI * 2); faceCtx.fill();
+
+          faceCtx.strokeStyle = '#231c4a';
+          faceCtx.lineWidth = 5.5;
+          faceCtx.lineCap = 'round';
+          faceCtx.beginPath();
+          faceCtx.arc(cx, eyeY + 3, 21, 1.12 * Math.PI, 1.88 * Math.PI);
+          faceCtx.stroke();
+
+          const dir = i === 0 ? -1 : 1;
+          faceCtx.lineWidth = 4;
+          faceCtx.beginPath();
+          faceCtx.moveTo(cx + dir * 18, eyeY - 6);
+          faceCtx.lineTo(cx + dir * 25, eyeY - 12);
+          faceCtx.stroke();
+        }
+      });
+
+      faceCtx.strokeStyle = '#9c5a72';
+      faceCtx.lineWidth = 5;
+      faceCtx.lineCap = 'round';
+      faceCtx.beginPath();
+      if (mood >= 4) faceCtx.arc(w * 0.5, h * 0.59, 15, 0.1 * Math.PI, 0.9 * Math.PI);
+      else if (mood === 3) faceCtx.arc(w * 0.5, h * 0.595, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+      else if (mood === 2) {
+        faceCtx.moveTo(w * 0.47, h * 0.61);
+        faceCtx.quadraticCurveTo(w * 0.5, h * 0.595, w * 0.53, h * 0.61);
+      } else faceCtx.arc(w * 0.5, h * 0.635, 10, 1.2 * Math.PI, 1.8 * Math.PI);
+      faceCtx.stroke();
+
+      if (faceTexture) faceTexture.needsUpdate = true;
+    }
+
+    function rebuildHairStyle3D(styleId) {
+      if (!hairGroup || !hairMat || !hairSheenMat || !backHairMat) return;
+      while (hairGroup.children.length > 0) hairGroup.remove(hairGroup.children[0]);
+
+      const crown = new THREE.Mesh(
+        new THREE.SphereGeometry(0.70, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        hairSheenMat
+      );
+      crown.position.set(0, 1.10, -0.04);
+      crown.scale.set(1.02, 1.04, 0.96);
+      hairGroup.add(crown);
+
+      const bang = new THREE.Mesh(new THREE.SphereGeometry(0.34, 28, 20), hairSheenMat);
+      bang.scale.set(1.42, 0.54, 0.46);
+      bang.position.set(0, 1.50, 0.36);
+      hairGroup.add(bang);
+
+      [-0.56, 0.56].forEach((sx, idx) => {
+        const side = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 24), hairMat);
+        side.scale.set(0.66, 1.55, 0.68);
+        side.position.set(sx, 0.98, 0.14);
+        side.rotation.z = idx === 0 ? -0.18 : 0.18;
+        hairGroup.add(side);
+      });
+
+      const starClip = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.10, 0),
+        new THREE.MeshStandardMaterial({ color: 0xF0D9E8, emissive: 0xA99BD8, emissiveIntensity: 0.35 })
+      );
+      starClip.position.set(-0.42, 1.58, 0.42);
+      hairGroup.add(starClip);
+
+      if (styleId === 'long') {
+        const pts = [
+          new THREE.Vector2(0.01, -0.44), new THREE.Vector2(0.68, -0.42),
+          new THREE.Vector2(0.82, -0.18), new THREE.Vector2(0.85, 0.28),
+          new THREE.Vector2(0.80, 0.78), new THREE.Vector2(0.75, 1.18),
+          new THREE.Vector2(0.62, 1.56), new THREE.Vector2(0.36, 1.76),
+          new THREE.Vector2(0.01, 1.80)
+        ];
+        const mesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 44, Math.PI * 0.425, Math.PI * 1.15), backHairMat);
+        mesh.scale.set(1.04, 1.0, 0.88);
+        mesh.position.set(0, -0.02, -0.16);
+        hairGroup.add(mesh);
+      } else if (styleId === 'bob') {
+        const pts = [
+          new THREE.Vector2(0.01, 0.48), new THREE.Vector2(0.64, 0.50),
+          new THREE.Vector2(0.78, 0.72), new THREE.Vector2(0.78, 1.12),
+          new THREE.Vector2(0.64, 1.54), new THREE.Vector2(0.36, 1.75),
+          new THREE.Vector2(0.01, 1.79)
+        ];
+        const mesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 40, Math.PI * 0.425, Math.PI * 1.15), backHairMat);
+        mesh.scale.set(1.02, 1.0, 0.90);
+        mesh.position.set(0, -0.02, -0.14);
+        hairGroup.add(mesh);
+      } else if (styleId === 'twintails') {
+        const capBack = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.55), backHairMat);
+        capBack.rotation.x = -Math.PI * 0.35;
+        capBack.position.set(0, 1.02, -0.14);
+        hairGroup.add(capBack);
+
+        const tieMat = new THREE.MeshStandardMaterial({ color: 0xF0D9E8, roughness: 0.45 });
+        [-0.78, 0.78].forEach((tx, idx) => {
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 10, 20), tieMat);
+          tie.position.set(tx * 0.88, 1.24, -0.16);
+          tie.rotation.y = Math.PI / 2;
+          hairGroup.add(tie);
+
+          const pts = [
+            new THREE.Vector2(0.02, -0.78), new THREE.Vector2(0.24, -0.60),
+            new THREE.Vector2(0.28, -0.25), new THREE.Vector2(0.18, 0.12),
+            new THREE.Vector2(0.06, 0.25)
+          ];
+          const tail = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), hairMat);
+          tail.position.set(tx, 1.02, -0.18);
+          tail.rotation.z = idx === 0 ? -0.22 : 0.22;
+          hairGroup.add(tail);
+        });
+      } else if (styleId === 'bun') {
+        const backCap = new THREE.Mesh(new THREE.SphereGeometry(0.66, 28, 22), backHairMat);
+        backCap.position.set(0, 1.06, -0.14);
+        backCap.scale.set(0.98, 0.96, 0.86);
+        hairGroup.add(backCap);
+
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.34, 28, 24), hairSheenMat);
+        bun.position.set(0, 1.88, -0.06);
+        hairGroup.add(bun);
+
+        const bunTie = new THREE.Mesh(
+          new THREE.TorusGeometry(0.26, 0.045, 10, 28),
+          new THREE.MeshStandardMaterial({ color: 0xF0D9E8, roughness: 0.45 })
+        );
+        bunTie.rotation.x = Math.PI / 2;
+        bunTie.position.set(0, 1.66, -0.06);
+        hairGroup.add(bunTie);
+      }
+    }
+
+    function applyAvatarCustomization() {
+      const st = getAvatarStyle();
+      const hc = HAIR_COLORS.find(x => x.id === st.hairColor) || HAIR_COLORS[0];
+      const dc = DRESS_COLORS.find(x => x.id === st.dressColor) || DRESS_COLORS[0];
+      if (!scene) {
+        renderFallbackAvatarSVG(document.getElementById('avatar3dContainer'));
+        return;
+      }
+      if (hairMat) hairMat.color.setHex(hc.hex);
+      if (hairSheenMat) hairSheenMat.color.setHex(hc.hex);
+      if (backHairMat) backHairMat.color.setHex(hc.hex);
+      if (dressMat) dressMat.color.setHex(dc.hex);
+      rebuildHairStyle3D(st.hairStyle);
+      drawChibiFaceTexture(currentMood3D, isBlinking);
+    }
+
+    function init3DAvatar() {
+      const container = document.getElementById('avatar3dContainer');
+      if (!container) return;
+      if (typeof THREE === 'undefined') {
+        renderFallbackAvatarSVG(container);
+        return;
+      }
+
+      try {
+        const w = container.clientWidth || 120;
+        const h = container.clientHeight || 155;
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+        camera.position.set(0, 0.56, 5.95);
+        camera.lookAt(0, 0.46, 0);
+
+        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        /* แสงพอดี ไม่ขาวโพลน */
+        scene.add(new THREE.AmbientLight(0xf3eefc, 0.52));
+        const dirLight = new THREE.DirectionalLight(0xfff5ed, 0.48);
+        dirLight.position.set(2, 4, 3.5);
+        scene.add(dirLight);
+        const pinkRim = new THREE.PointLight(0xF0D9E8, 0.36, 12);
+        pinkRim.position.set(-2.6, 2.2, 1.6);
+        scene.add(pinkRim);
+        const mintRim = new THREE.PointLight(0x8FCFC5, 0.34, 12);
+        mintRim.position.set(2.6, 1.6, -1.2);
+        scene.add(mintRim);
+
+        avatarGroup = new THREE.Group();
+        avatarGroup.scale.set(0.86, 0.86, 0.86);
+        scene.add(avatarGroup);
+
+        faceCanvas = document.createElement('canvas');
+        faceCanvas.width = 512;
+        faceCanvas.height = 512;
+        faceCtx = faceCanvas.getContext('2d');
+        faceTexture = new THREE.CanvasTexture(faceCanvas);
+        drawChibiFaceTexture(currentMood3D, false);
+
+        const st = getAvatarStyle();
+        const hc = HAIR_COLORS.find(x => x.id === st.hairColor) || HAIR_COLORS[0];
+        const dc = DRESS_COLORS.find(x => x.id === st.dressColor) || DRESS_COLORS[0];
+
+        const headMat = new THREE.MeshStandardMaterial({ map: faceTexture, roughness: 0.62, metalness: 0.0 });
+        hairMat = new THREE.MeshStandardMaterial({ color: hc.hex, roughness: 0.58, metalness: 0.04 });
+        hairSheenMat = new THREE.MeshStandardMaterial({ color: hc.hex, roughness: 0.50, metalness: 0.05 });
+        backHairMat = new THREE.MeshStandardMaterial({ color: hc.hex, roughness: 0.62, metalness: 0.03, side: THREE.DoubleSide });
+        dressMat = new THREE.MeshStandardMaterial({ color: dc.hex, roughness: 0.58, metalness: 0.02 });
+        const collarMat = new THREE.MeshStandardMaterial({ color: 0xf4eee6, roughness: 0.65 });
+        const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xF0D9E8, roughness: 0.55 });
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.64, 40, 40), headMat);
+        head.position.set(0, 1.04, 0.02);
+        head.rotation.y = -Math.PI / 2;
+        avatarGroup.add(head);
+
+        hairGroup = new THREE.Group();
+        avatarGroup.add(hairGroup);
+        rebuildHairStyle3D(st.hairStyle);
+
+        // ชุดเดรสเอไลน์ 2 ชั้น + ปกคอบัวสีครีม + โบว์สีชมพู (ไม่มีแขน)
+        const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.62, 0.96, 36), dressMat);
+        dress.position.set(0, -0.02, 0);
+        avatarGroup.add(dress);
+
+        const dressTrim = new THREE.Mesh(new THREE.TorusGeometry(0.60, 0.05, 12, 36), collarMat);
+        dressTrim.rotation.x = Math.PI / 2;
+        dressTrim.position.set(0, -0.48, 0);
+        avatarGroup.add(dressTrim);
+
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.065, 12, 32), collarMat);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.set(0, 0.44, 0.02);
+        avatarGroup.add(collar);
+
+        const bow = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), ribbonMat);
+        bow.position.set(0, 0.36, 0.30);
+        bow.scale.set(1.5, 0.85, 0.7);
+        avatarGroup.add(bow);
+
+        sparklesGroup = new THREE.Group();
+        for (let i = 0; i < 6; i++) {
+          const sp = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.06, 0),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x8FCFC5 : 0xF0D9E8 })
+          );
+          const ang = (i / 6) * Math.PI * 2;
+          sp.position.set(Math.cos(ang) * 1.15, 0.6 + (i % 3) * 0.4, Math.sin(ang) * 0.65);
+          sparklesGroup.add(sp);
+        }
+        avatarGroup.add(sparklesGroup);
+
+        container.addEventListener('pointerdown', (e) => {
+          isDraggingAvatar = true; prevPointerX = e.clientX;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!isDraggingAvatar) return;
+          const dx = e.clientX - prevPointerX; prevPointerX = e.clientX;
+          targetRotY += dx * 0.014;
+        });
+        window.addEventListener('pointerup', () => { isDraggingAvatar = false; });
+
+        const clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          const t = clock.getElapsedTime();
+          if (avatarGroup) {
+            avatarGroup.position.y = Math.sin(t * 2.1) * 0.05;
+            avatarGroup.rotation.y += (targetRotY - avatarGroup.rotation.y) * 0.12;
+          }
+          if (sparklesGroup) sparklesGroup.rotation.y = t * 0.55;
+          blinkTimer += 0.016;
+          if (!isBlinking && blinkTimer > 3.2) {
+            isBlinking = true; blinkTimer = 0;
+            drawChibiFaceTexture(currentMood3D, true);
+          } else if (isBlinking && blinkTimer > 0.16) {
+            isBlinking = false; blinkTimer = 0;
+            drawChibiFaceTexture(currentMood3D, false);
+          }
+          if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+        animate();
+      } catch (err) {
+        renderFallbackAvatarSVG(container);
+      }
+    }
+
+    function update3DAvatarMood(mood, phase) {
+      currentMood3D = mood;
+      drawChibiFaceTexture(mood, isBlinking);
+      if (sparklesGroup) sparklesGroup.visible = mood >= 3 || phase === 'ovulation';
+    }
+
+    /********************************************************************
+     * 8. แสดงผลหน้าแรก, ปฏิทิน, สถิติ, แต่งตัวลูน่า
+     ********************************************************************/
+    function renderHome() {
+      const today = new Date();
+      document.getElementById('headerDateText').textContent = formatThaiDate(today);
+      const info = getCycleInfo(today);
+
+      document.getElementById('phaseBadge').textContent = info.phaseLabel;
+      document.getElementById('cycleDayNumber').textContent = info.cycleDay;
+      document.getElementById('cycleDaySub').textContent = `วันที่ ${info.cycleDay} / ${info.cycleLen}`;
+      document.getElementById('energyBadgeText').textContent = `${info.energy}%`;
+      document.getElementById('nextPeriodMini').textContent = `อีก ${info.daysToNext} วัน`;
+      document.getElementById('cycleRingProgress').style.strokeDashoffset = 257.6 * (1 - Math.min(1, info.cycleDay / info.cycleLen));
+
+      const todayEntry = getEntry(formatDateKey(today));
+      const mood = todayEntry.mood || 3;
+      document.getElementById('moodSlider').value = mood;
+      document.getElementById('moodBadgeText').textContent = `${mood}/5 • ${MOOD_LABELS[mood]}`;
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.classList.toggle('btn-active-glow', Number(btn.dataset.mood) === mood);
+      });
+
+      const pool = HEALING_BY_PHASE[info.phase] || HEALING_BY_PHASE.follicular;
+      const msg = mood <= 2
+        ? 'ไม่เป็นไรเลยถ้าวันนี้ไม่สดใสเหมือนเมื่อวาน แค่กอดตัวเองเบาๆ แล้วผ่านวันนี้ไปทีละชั่วโมงก็พอ'
+        : pool[info.cycleDay % pool.length];
+      document.getElementById('healingMessageText').textContent = `“${msg}”`;
+      update3DAvatarMood(mood, info.phase);
+    }
+
+    function renderCalendar() {
+      document.getElementById('calMonthYear').textContent = `${THAI_MONTHS[viewMonth]} ${viewYear + 543}`;
+      const grid = document.getElementById('calendarGrid');
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayKey = formatDateKey(new Date());
+      let html = '';
+
+      for (let i = 0; i < firstDay; i++) html += '<div></div>';
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(viewYear, viewMonth, d);
+        const key = formatDateKey(dt);
+        const info = getCycleInfo(dt);
+        const entry = appState.entries[key];
+        const isToday = key === todayKey;
+        const isPeriod = (entry && entry.flow > 0) || info.phase === 'period';
+        const isOv = appState.settings.showOvulation && info.phase === 'ovulation';
+
+        let cls = 'glass-soft text-white';
+        if (isPeriod) cls = 'bg-[#F0D9E8]/35 border-[#F0D9E8]/65 text-white';
+        else if (isOv) cls = 'bg-[#8FCFC5]/32 border-[#8FCFC5]/60 text-white';
+        if (isToday) cls += ' ring-2 ring-[#A99BD8]';
+
+        html += `
+          <button type="button" data-date="${key}" class="cal-day-btn btn-interactive h-10 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center relative ${cls}">
+            <span>${d}</span>
+            ${entry ? '<span class="w-1.5 h-1.5 rounded-full bg-[#8FCFC5] mt-0.5"></span>' : ''}
+          </button>`;
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll('.cal-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSFX('click');
+          selectedDateStr = btn.dataset.date;
+          openEntryModal();
+        });
+      });
+    }
+
+    function renderStats() {
+      const keys = Object.keys(appState.entries);
+      document.getElementById('statTotalDays').textContent = keys.length;
+      document.getElementById('statCycleLen').textContent = `${appState.settings.cycleLength} วัน`;
+
+      const moodCounts = [0, 0, 0, 0, 0], symCounts = {};
+      keys.forEach(k => {
+        const e = appState.entries[k];
+        if (e.mood >= 1 && e.mood <= 5) moodCounts[e.mood - 1]++;
+        (e.symptoms || []).forEach(s => { symCounts[s] = (symCounts[s] || 0) + 1; });
+      });
+
+      const maxM = Math.max(1, ...moodCounts);
+      const moodNames = ['ล้า','ใจบาง','ละมุน','สดใส','วิ้งวับ'];
+      const moodCols = ['#6d79b3','#A99BD8','#8FCFC5','#e6b3d0','#F0D9E8'];
+      document.getElementById('moodChartContainer').innerHTML = `
+        <svg viewBox="0 0 300 130" class="w-full h-full">
+          ${moodCounts.map((c, i) => {
+            const h = (c / maxM) * 85;
+            const x = 18 + i * 56, y = 100 - h;
+            return `
+              <rect x="${x}" y="${y}" width="36" height="${Math.max(4, h)}" rx="8" fill="${moodCols[i]}" opacity="0.9"/>
+              <text x="${x + 18}" y="${y - 5}" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">${c}</text>
+              <text x="${x + 18}" y="120" text-anchor="middle" fill="#e6ddf7" font-size="10">${moodNames[i]}</text>`;
+          }).join('')}
+        </svg>`;
+
+      const topSyms = Object.entries(symCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      document.getElementById('symptomStatsContainer').innerHTML = topSyms.length
+        ? topSyms.map(([s, c]) => `<div class="flex items-center justify-between glass-soft rounded-xl px-3 py-2"><span>${s}</span><span class="font-bold text-[#8FCFC5]">${c} วัน</span></div>`).join('')
+        : '<p class="text-[11px] text-[#cbbfe6] text-center py-2">ยังไม่มีข้อมูลอาการทางกาย</p>';
+    }
+
+    function renderDressUpOptions() {
+      const st = getAvatarStyle();
+      const skinRow = document.getElementById('skinOptionsRow');
+      skinRow.innerHTML = SKIN_TONES.map(s => `
+        <button type="button" data-skin="${s.id}" class="btn-interactive rounded-2xl p-2 glass-soft text-center text-[10px] font-semibold ${st.skin === s.id ? 'btn-active-glow' : ''}">
+          <span class="block w-7 h-7 mx-auto rounded-full border border-white/50 mb-1" style="background:${s.svg}"></span>${s.label}
+        </button>`).join('');
+      skinRow.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.avatar = { ...getAvatarStyle(), skin: b.dataset.skin };
+        saveData(); applyAvatarCustomization(); renderDressUpOptions();
+      }));
+
+      const styleRow = document.getElementById('hairStyleOptionsRow');
+      styleRow.innerHTML = HAIR_STYLES.map(h => `
+        <button type="button" data-hstyle="${h.id}" class="btn-interactive rounded-2xl py-2.5 px-3 glass-soft text-xs font-semibold ${st.hairStyle === h.id ? 'btn-active-glow' : ''}">${h.label}</button>`).join('');
+      styleRow.querySelectorAll('[data-hstyle]').forEach(b => b.addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.avatar = { ...getAvatarStyle(), hairStyle: b.dataset.hstyle };
+        saveData(); applyAvatarCustomization(); renderDressUpOptions();
+      }));
+
+      const hColorRow = document.getElementById('hairColorOptionsRow');
+      hColorRow.innerHTML = HAIR_COLORS.map(c => `
+        <button type="button" data-hcolor="${c.id}" class="btn-interactive rounded-2xl p-2 glass-soft text-center text-[10px] font-semibold ${st.hairColor === c.id ? 'btn-active-glow' : ''}">
+          <span class="block w-6 h-6 mx-auto rounded-full border border-white/40 mb-1" style="background:${c.css}"></span>${c.label}
+        </button>`).join('');
+      hColorRow.querySelectorAll('[data-hcolor]').forEach(b => b.addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.avatar = { ...getAvatarStyle(), hairColor: b.dataset.hcolor };
+        saveData(); applyAvatarCustomization(); renderDressUpOptions();
+      }));
+
+      const dColorRow = document.getElementById('dressColorOptionsRow');
+      dColorRow.innerHTML = DRESS_COLORS.map(d => `
+        <button type="button" data-dcolor="${d.id}" class="btn-interactive rounded-2xl p-2 glass-soft text-center text-[10px] font-semibold ${st.dressColor === d.id ? 'btn-active-glow' : ''}">
+          <span class="block w-6 h-6 mx-auto rounded-full border border-white/40 mb-1" style="background:${d.css}"></span>${d.label}
+        </button>`).join('');
+      dColorRow.querySelectorAll('[data-dcolor]').forEach(b => b.addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.avatar = { ...getAvatarStyle(), dressColor: b.dataset.dcolor };
+        saveData(); applyAvatarCustomization(); renderDressUpOptions();
+      }));
+    }
+
+    /********************************************************************
+     * 9. หน้าต่างบันทึกรายวัน (แถบเลื่อนวิ้งๆ + แปลผลฮีลใจ)
+     ********************************************************************/
+    let draftEntry = null;
+    function updateFlowVisuals(val) {
+      document.getElementById('flowLabelBadge').textContent = FLOW_LABELS[val];
+      document.getElementById('flowLabelBadge').classList.toggle('is-lit', val > 0);
+      document.getElementById('flowCard').classList.toggle('is-lit', val > 0);
+      document.getElementById('flowHeartsRow').innerHTML = Array.from({ length: 4 }, (_, i) => {
+        const lit = i < val;
+        return `<svg viewBox="0 0 24 24" class="w-6 h-6 transition-all ${lit ? 'text-[#F0D9E8] scale-110 drop-shadow-[0_0_8px_rgba(240,217,232,0.85)]' : 'text-white/20'}" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+      }).join('');
+    }
+    function updateLiveHealingAdvice() {
+      const box = document.getElementById('liveAdviceBox');
+      const tips = [];
+      if (draftEntry.flow >= 3) tips.push('• ประจำเดือนมาค่อนข้างมาก พกกระเป๋าน้ำร้อนและดื่มน้ำอุ่นชดเชยด้วยนะคะ');
+      Object.entries(draftEntry.symptomLevels || {}).forEach(([sym, lv]) => {
+        if (lv >= 2 && SYMPTOM_ADVICE[sym]) tips.push(`• <strong>${sym} (${lv}/5):</strong> ${SYMPTOM_ADVICE[sym]}`);
+      });
+      box.innerHTML = tips.length
+        ? tips.slice(0, 3).map(t => `<p>${t}</p>`).join('')
+        : '<p>เลื่อนระดับปริมาณประจำเดือนหรืออาการทางกาย เพื่อให้ระบบช่วยแปลผลและแนะนำวิธีดูแลตัวเองนะคะ</p>';
+    }
+    function openEntryModal() {
+      const entry = getEntry(selectedDateStr);
+      draftEntry = { ...entry, symptomLevels: { ...(entry.symptomLevels || {}) }, stickers: [...(entry.stickers || [])] };
+      document.getElementById('entryModalDate').textContent = formatThaiDate(parseDateKey(selectedDateStr));
+      document.getElementById('flowSlider').value = draftEntry.flow || 0;
+      updateFlowVisuals(draftEntry.flow || 0);
+
+      const symContainer = document.getElementById('symptomsSlidersContainer');
+      symContainer.innerHTML = SYMPTOMS_LIST.map((sym, i) => {
+        const val = draftEntry.symptomLevels[sym] || 0;
+        return `
+          <div id="symCard_${i}" class="sparkle-row-card ${val > 0 ? 'is-lit' : ''} space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-white">${sym}</span>
+              <span id="symBadge_${i}" class="sparkle-badge ${val > 0 ? 'is-lit' : ''}">${val}/5 • ${SYMPTOM_LEVEL_LABELS[val]}</span>
+            </div>
+            <input type="range" min="0" max="5" step="1" value="${val}" data-sym="${sym}" data-idx="${i}" class="sym-slider sparkle-slider" />
+          </div>`;
+      }).join('');
+      symContainer.querySelectorAll('.sym-slider').forEach(sl => {
+        sl.addEventListener('input', () => {
+          const val = Number(sl.value), sym = sl.dataset.sym, idx = sl.dataset.idx;
+          draftEntry.symptomLevels[sym] = val;
+          document.getElementById(`symCard_${idx}`).classList.toggle('is-lit', val > 0);
+          const badge = document.getElementById(`symBadge_${idx}`);
+          badge.textContent = `${val}/5 • ${SYMPTOM_LEVEL_LABELS[val]}`;
+          badge.classList.toggle('is-lit', val > 0);
+          playSFX('tick');
+          updateLiveHealingAdvice();
+        });
+      });
+
+      const stkRow = document.getElementById('stickersRow');
+      stkRow.innerHTML = STICKERS_LIST.map(st => `
+        <button type="button" data-stk="${st}" class="btn-interactive px-3 py-1.5 rounded-full glass-soft text-[11px] font-semibold ${draftEntry.stickers.includes(st) ? 'btn-active-glow' : ''}">${st}</button>`).join('');
+      stkRow.querySelectorAll('[data-stk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSFX('click');
+          const st = btn.dataset.stk;
+          if (draftEntry.stickers.includes(st)) draftEntry.stickers = draftEntry.stickers.filter(x => x !== st);
+          else draftEntry.stickers.push(st);
+          btn.classList.toggle('btn-active-glow');
+        });
+      });
+
+      document.getElementById('inputTemp').value = draftEntry.temp || '';
+      document.getElementById('inputWeight').value = draftEntry.weight || '';
+      document.getElementById('inputNote').value = draftEntry.note || '';
+      updateLiveHealingAdvice();
+      openModal('entryModal');
+    }
+
+    /********************************************************************
+     * 10. ระบบไพ่ยิปซีแมวกาแล็กซี่ 78 ใบ (3 ขั้นตอน + Curved Fan + Sparkle Burst)
+     ********************************************************************/
+    function updateDeckCounter() {
+      document.getElementById('deckCounterBadge').textContent = `เปิดแล้ว ${appState.drawnTarotIndices.length} / 78 ใบ`;
+    }
+    function fisherYatesShuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function showTarotStep(step) {
+      document.getElementById('tarotStepFocus').classList.toggle('hidden', step !== 'focus');
+      document.getElementById('tarotStepSpread').classList.toggle('hidden', step !== 'spread');
+      document.getElementById('tarotStepReveal').classList.toggle('hidden', step !== 'reveal');
+    }
+    function buildTarotFan() {
+      let remaining = TAROT_DECK.filter(c => !appState.drawnTarotIndices.includes(c.id));
+      if (!remaining.length) {
+        appState.drawnTarotIndices = []; saveData(); remaining = [...TAROT_DECK];
+        showToast('เปิดครบทั้ง 78 ใบแล้ว! สับสำรับใหม่ให้เรียบร้อยค่ะ');
+      }
+      const shuffled = fisherYatesShuffle(remaining);
+      document.getElementById('tarotSpreadHint').textContent = `สำรับคงเหลือ ${shuffled.length} ใบ (สลับแบบสุ่ม Fisher-Yates)`;
+      const fan = document.getElementById('tarotFanContainer');
+      fan.innerHTML = shuffled.map((card, i) => {
+        const rot = ((i % 7) - 3) * 2.2;
+        const arcY = Math.abs((i % 7) - 3) * 2.4;
+        return `
+        <button type="button" data-card-id="${card.id}" class="tarot-pick-card" style="--arc-rot:${rot}deg; --arc-y:${arcY}px;" aria-label="เลือกไพ่">
+          <svg viewBox="0 0 60 96" class="w-[88%] h-[88%]">
+            <rect x="3" y="3" width="54" height="90" rx="7" fill="none" stroke="#e7c2d7" stroke-width="1.2"/>
+            <rect x="7" y="7" width="46" height="82" rx="4.5" fill="none" stroke="#8FCFC5" stroke-width="0.9" stroke-dasharray="2 2" opacity="0.85"/>
+            <path d="M34 26a12 12 0 100 22 9 9 0 110-22z" fill="#F0D9E8"/>
+            <circle cx="30" cy="64" r="4.2" fill="#F0D9E8"/>
+            <circle cx="23" cy="57" r="2.6" fill="#F0D9E8"/><circle cx="37" cy="57" r="2.6" fill="#F0D9E8"/>
+            <circle cx="27" cy="52" r="2.2" fill="#8FCFC5"/><circle cx="33" cy="52" r="2.2" fill="#8FCFC5"/>
+            <circle cx="16" cy="20" r="1.4" fill="#8FCFC5"/><circle cx="44" cy="24" r="1.4" fill="#F0D9E8"/>
+            <circle cx="18" cy="76" r="1.2" fill="#A99BD8"/><circle cx="42" cy="74" r="1.5" fill="#8FCFC5"/>
+          </svg>
+        </button>`;
+      }).join('');
+      fan.querySelectorAll('.tarot-pick-card').forEach(btn => {
+        btn.addEventListener('click', () => revealTarotCard(TAROT_DECK.find(c => c.id === Number(btn.dataset.cardId))));
+      });
+    }
+    function triggerSparkleBurst() {
+      const burst = document.getElementById('tarotSparkleBurst');
+      burst.innerHTML = '';
+      for (let i = 0; i < 20; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'sparkle-particle';
+        const angle = (i / 20) * Math.PI * 2;
+        const dist = 95 + Math.random() * 55;
+        dot.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        dot.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        burst.appendChild(dot);
+      }
+      setTimeout(() => { burst.innerHTML = ''; }, 950);
+    }
+    function drawCatSVG(color) {
+      return `
+        <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md">
+          <circle cx="70" cy="72" r="52" fill="none" stroke="${color}" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.72"/>
+          <path d="M40 58 C36 32, 54 32, 58 48 C64 45, 76 45, 82 48 C86 32, 104 32, 100 58 C108 82, 96 104, 70 104 C44 104, 32 82, 40 58 Z" fill="#F0D9E8" stroke="${color}" stroke-width="2.5"/>
+          <path d="M46 47 L49 38 L56 46 Z" fill="#A99BD8"/>
+          <path d="M94 47 L91 38 L84 46 Z" fill="#A99BD8"/>
+          <circle cx="56" cy="72" r="5.5" fill="#342B68"/><circle cx="84" cy="72" r="5.5" fill="#342B68"/>
+          <circle cx="58" cy="70" r="2" fill="#fff"/><circle cx="86" cy="70" r="2" fill="#fff"/>
+          <ellipse cx="46" cy="80" rx="6" ry="3.5" fill="#e6a8c6" opacity="0.85"/>
+          <ellipse cx="94" cy="80" rx="6" ry="3.5" fill="#e6a8c6" opacity="0.85"/>
+          <path d="M64 81 Q67 85 70 81 Q73 85 76 81" stroke="#342B68" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M104 94 C118 86, 118 68, 108 68" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </svg>`;
+    }
+    function revealTarotCard(card) {
+      if (!card) return;
+      currentDrawnCard = card;
+      if (!appState.drawnTarotIndices.includes(card.id)) {
+        appState.drawnTarotIndices.push(card.id);
+        saveData(); updateDeckCounter();
+      }
+      playSFX('flip');
+      document.getElementById('tarotFrontFace').innerHTML = `
+        <div class="flex items-center justify-between text-[10px] font-bold">
+          <span style="color:${card.color}">${card.code}</span>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 text-white">${card.suitLabel}</span>
+        </div>
+        <div class="my-auto">${drawCatSVG(card.color)}</div>
+        <div class="text-center space-y-0.5">
+          <div class="text-[10px] tracking-wider text-[#e6ddf7]">${card.eng}</div>
+          <div class="text-sm font-bold text-white">${card.th}</div>
+        </div>`;
+      const intEl = document.getElementById('tarotSavedIntention');
+      if (currentTarotIntention) { intEl.textContent = `คำถามที่ตั้งจิตไว้: “${currentTarotIntention}”`; intEl.classList.remove('hidden'); }
+      else intEl.classList.add('hidden');
+      document.getElementById('tarotMeaningText').textContent = `“${card.meaning}”`;
+
+      const inner = document.getElementById('tarotCardInner');
+      inner.classList.remove('is-flipped');
+      showTarotStep('reveal');
+      requestAnimationFrame(() => setTimeout(() => { inner.classList.add('is-flipped'); triggerSparkleBurst(); }, 80));
+    }
+
+    /********************************************************************
+     * 11. ธีม & สลับแท็บ & PIN Lock
+     ********************************************************************/
+    function applyThemeSettings() {
+      const th = appState.settings.theme || 'aurora';
+      document.body.setAttribute('data-theme', th);
+      document.querySelectorAll('.theme-choice-btn').forEach(b => b.classList.toggle('btn-active-glow', b.dataset.themeChoice === th));
+      document.getElementById('auroraLayer').classList.toggle('is-off', !appState.settings.auroraOn);
+      document.getElementById('toggleAuroraBtn').textContent = `แสงออโร่า: ${appState.settings.auroraOn ? 'เปิด' : 'ปิด'}`;
+      document.getElementById('glitterSlider').value = appState.settings.glitter;
+      document.getElementById('glitterValText').textContent = `${appState.settings.glitter}%`;
+    }
+    function switchTab(tabId) {
+      playSFX('click');
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('btn-active-glow', b.dataset.tab === tabId));
+      if (tabId === 'tabCalendar') renderCalendar();
+      if (tabId === 'tabStats') renderStats();
+      if (tabId === 'tabTarot') updateDeckCounter();
+      if (tabId === 'tabHome' && renderer && camera) {
+        const c = document.getElementById('avatar3dContainer');
+        if (c) {
+          renderer.setSize(c.clientWidth || 120, c.clientHeight || 155);
+          camera.aspect = (c.clientWidth || 120) / (c.clientHeight || 155);
+          camera.updateProjectionMatrix();
+        }
+      }
+    }
+
+    let pinEntered = '';
+    function updatePinDots() {
+      document.querySelectorAll('#pinDots span').forEach((dot, i) => dot.classList.toggle('bg-[#8FCFC5]', i < pinEntered.length));
+    }
+    function checkPinScreen() {
+      if (appState.settings.pinEnabled && /^\d{4}$/.test(appState.settings.pinCode)) {
+        const scr = document.getElementById('pinLockScreen');
+        scr.classList.remove('hidden'); scr.classList.add('flex');
+      }
+    }
+
+    /********************************************************************
+     * 12. เริ่มต้นระบบทั้งหมด
+     ********************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      applyThemeSettings();
+      initGlitter();
+      animateGlitter();
+      init3DAvatar();
+      renderHome();
+      renderCalendar();
+      renderStats();
+      renderMusicTracks();
+      updateDeckCounter();
+      checkPinScreen();
+
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => { playSFX('click'); closeModal(btn.dataset.close); }));
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.getElementById('openTarotQuickBtn').addEventListener('click', () => switchTab('tabTarot'));
+
+      const themePanel = document.getElementById('themePanel');
+      document.getElementById('toggleThemePanelBtn').addEventListener('click', () => { playSFX('click'); themePanel.classList.toggle('hidden'); });
+      document.getElementById('closeThemePanelBtn').addEventListener('click', () => { playSFX('click'); themePanel.classList.add('hidden'); });
+      document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSFX('click');
+          appState.settings.theme = btn.dataset.themeChoice;
+          saveData(); applyThemeSettings();
+          themePanel.classList.add('hidden');
+          showToast('เปลี่ยนโทนสีฉากหลังแล้วค่ะ');
+        });
+      });
+      document.getElementById('toggleAuroraBtn').addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.auroraOn = !appState.settings.auroraOn;
+        saveData(); applyThemeSettings();
+      });
+      document.getElementById('glitterSlider').addEventListener('input', (e) => {
+        appState.settings.glitter = Number(e.target.value);
+        document.getElementById('glitterValText').textContent = `${e.target.value}%`;
+        saveData();
+      });
+
+      const setTodayMood = (m) => {
+        const key = formatDateKey(new Date());
+        appState.entries[key] = { ...getEntry(key), mood: m };
+        saveData(); renderHome();
+      };
+      document.getElementById('moodSlider').addEventListener('input', (e) => { playSFX('tick'); setTodayMood(Number(e.target.value)); });
+      document.querySelectorAll('.mood-btn').forEach(b => b.addEventListener('click', () => { playSFX('click'); setTodayMood(Number(b.dataset.mood)); }));
+      document.querySelectorAll('.quick-log-btn').forEach(b => b.addEventListener('click', () => {
+        playSFX('click'); selectedDateStr = formatDateKey(new Date()); openEntryModal();
+      }));
+
+      document.getElementById('openDressUpBtn').addEventListener('click', () => { playSFX('click'); renderDressUpOptions(); openModal('dressUpModal'); });
+      document.getElementById('resetAvatarStyleBtn').addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.avatar = { skin: 'milk', hairStyle: 'long', hairColor: 'lavender', dressColor: 'mintblue' };
+        saveData(); applyAvatarCustomization(); renderDressUpOptions();
+        showToast('รีเซ็ตลุคลูน่าเป็นค่าเริ่มต้นแล้วค่ะ');
+      });
+
+      document.getElementById('flowSlider').addEventListener('input', (e) => {
+        draftEntry.flow = Number(e.target.value);
+        updateFlowVisuals(draftEntry.flow); updateLiveHealingAdvice(); playSFX('tick');
+      });
+      document.getElementById('saveEntryBtn').addEventListener('click', () => {
+        playSFX('click');
+        draftEntry.temp = document.getElementById('inputTemp').value.trim();
+        draftEntry.weight = document.getElementById('inputWeight').value.trim();
+        draftEntry.note = document.getElementById('inputNote').value.trim();
+        draftEntry.symptoms = Object.keys(draftEntry.symptomLevels).filter(k => draftEntry.symptomLevels[k] > 0);
+        appState.entries[selectedDateStr] = draftEntry;
+        saveData(); closeModal('entryModal'); renderHome(); renderCalendar(); renderStats();
+        showToast('บันทึกข้อมูลประจำวันแล้วค่ะ');
+      });
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        playSFX('click'); viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        playSFX('click'); viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar();
+      });
+
+      document.getElementById('tarotReadyBtn').addEventListener('click', () => {
+        playSFX('click');
+        currentTarotIntention = document.getElementById('tarotIntentionInput').value.trim();
+        buildTarotFan(); showTarotStep('spread');
+      });
+      document.getElementById('tarotBackToFocusBtn').addEventListener('click', () => { playSFX('click'); showTarotStep('focus'); });
+      document.getElementById('tarotPickAgainBtn').addEventListener('click', () => { playSFX('click'); showTarotStep('focus'); });
+      document.getElementById('resetDeckBtn').addEventListener('click', () => {
+        playSFX('click'); appState.drawnTarotIndices = []; saveData(); updateDeckCounter();
+        showToast('สับสำรับใหม่ครบ 78 ใบแล้วค่ะ');
+      });
+      document.getElementById('saveTarotToNoteBtn').addEventListener('click', () => {
+        if (!currentDrawnCard) return;
+        const todayKey = formatDateKey(new Date());
+        const e = getEntry(todayKey);
+        const addText = `[ไพ่แมว: ${currentDrawnCard.th}] ${currentDrawnCard.meaning}`;
+        e.note = e.note ? `${e.note}\n${addText}` : addText;
+        appState.entries[todayKey] = e;
+        saveData(); playSFX('click');
+        showToast('บันทึกคำทำนายลงโน้ตวันนี้แล้วค่ะ');
+      });
+
+      document.getElementById('openPredictionBtn').addEventListener('click', () => {
+        playSFX('click');
+        const info = getCycleInfo(new Date());
+        document.getElementById('predNextPeriod').textContent = `${info.nextPeriodDate.getDate()} ${THAI_MONTHS[info.nextPeriodDate.getMonth()]} ${info.nextPeriodDate.getFullYear() + 543}`;
+        document.getElementById('predNextOvulation').textContent = `${info.nextOvDate.getDate()} ${THAI_MONTHS[info.nextOvDate.getMonth()]} ${info.nextOvDate.getFullYear() + 543}`;
+        document.getElementById('predGentleNote').textContent = `เหลืออีกประมาณ ${info.daysToNext} วันจะเข้าสู่รอบถัดไป อย่าลืมเตรียมใจให้สบายและดูแลตัวเองล่วงหน้านะคะ`;
+        openModal('predictionModal');
+      });
+
+      document.getElementById('openAudioBtn').addEventListener('click', () => { playSFX('click'); renderMusicTracks(); openModal('audioModal'); });
+      document.getElementById('toggleMusicBtn').addEventListener('click', (e) => {
+        toggleAmbientMusic(!musicEnabled);
+        e.currentTarget.textContent = `เพลงฮีลใจ: ${musicEnabled ? 'เปิด' : 'ปิด'}`;
+        e.currentTarget.classList.toggle('btn-active-glow', musicEnabled);
+      });
+      document.getElementById('toggleSfxBtn').addEventListener('click', (e) => {
+        sfxEnabled = !sfxEnabled;
+        e.currentTarget.textContent = `SFX: ${sfxEnabled ? 'เปิด' : 'ปิด'}`;
+        e.currentTarget.classList.toggle('btn-active-glow', sfxEnabled);
+      });
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        masterVol = Number(e.target.value) / 100;
+        document.getElementById('volumeValText').textContent = `${e.target.value}%`;
+        if (noiseGain) noiseGain.gain.value = masterVol * 0.07;
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        playSFX('click');
+        document.getElementById('setCycleLen').value = appState.settings.cycleLength;
+        document.getElementById('setPeriodLen').value = appState.settings.periodLength;
+        document.getElementById('setShowOvulation').checked = !!appState.settings.showOvulation;
+        document.getElementById('setPinEnabled').checked = !!appState.settings.pinEnabled;
+        document.getElementById('setPinCode').value = appState.settings.pinCode || '';
+        openModal('settingsModal');
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        playSFX('click');
+        appState.settings.cycleLength = Math.max(20, Math.min(45, Number(document.getElementById('setCycleLen').value) || 28));
+        appState.settings.periodLength = Math.max(2, Math.min(10, Number(document.getElementById('setPeriodLen').value) || 4));
+        appState.settings.showOvulation = document.getElementById('setShowOvulation').checked;
+        appState.settings.pinEnabled = document.getElementById('setPinEnabled').checked;
+        appState.settings.pinCode = document.getElementById('setPinCode').value.trim();
+        saveData(); closeModal('settingsModal'); renderHome(); renderCalendar(); renderStats();
+        showToast('บันทึกการตั้งค่าแล้วค่ะ');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `lunamood3d-backup-${formatDateKey(new Date())}.json`; a.click();
+        URL.revokeObjectURL(url);
+        showToast('ดาวน์โหลดไฟล์สำรองเรียบร้อยค่ะ');
+      });
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (parsed && parsed.settings && parsed.entries) {
+              appState = parsed; saveData(); applyThemeSettings(); applyAvatarCustomization();
+              updateDeckCounter(); renderHome(); renderCalendar(); renderStats();
+              showToast('นำเข้าข้อมูลสำเร็จแล้วค่ะ');
+            }
+          } catch (err) { showToast('ไฟล์ JSON ไม่ถูกต้องค่ะ'); }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('openConfirmDeleteBtn').addEventListener('click', () => openModal('confirmDeleteModal'));
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        appState = {
+          settings: {
+            cycleLength: 28, periodLength: 4, showOvulation: true, pinEnabled: false, pinCode: '',
+            theme: 'aurora', auroraOn: true, glitter: 75, musicTrack: 'lavender',
+            avatar: { skin: 'milk', hairStyle: 'long', hairColor: 'lavender', dressColor: 'mintblue' }
+          },
+          entries: {},
+          drawnTarotIndices: []
+        };
+        saveData(); applyThemeSettings(); applyAvatarCustomization(); updateDeckCounter();
+        closeModal('confirmDeleteModal'); closeModal('settingsModal');
+        renderHome(); renderCalendar(); renderStats();
+        showToast('ลบข้อมูลทั้งหมดแล้วค่ะ');
+      });
+
+      document.querySelectorAll('.pin-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (pinEntered.length >= 4) return;
+          pinEntered += btn.dataset.pin; updatePinDots(); playSFX('tick');
+          if (pinEntered.length === 4) {
+            if (pinEntered === appState.settings.pinCode) {
+              const scr = document.getElementById('pinLockScreen');
+              scr.classList.add('hidden'); scr.classList.remove('flex');
+              pinEntered = ''; document.getElementById('pinErrorMsg').textContent = '';
+            } else {
+              document.getElementById('pinErrorMsg').textContent = 'รหัสผ่านไม่ถูกต้อง';
+              pinEntered = ''; updatePinDots();
+            }
+          }
+        });
+      });
+      document.getElementById('pinClearBtn').addEventListener('click', () => { pinEntered = ''; updatePinDots(); });
+      document.getElementById('pinBackBtn').addEventListener('click', () => { pinEntered = pinEntered.slice(0, -1); updatePinDots(); });
+
+      window.addEventListener('resize', () => {
+        resizeGlitter();
+        if (renderer && camera) {
+          const c = document.getElementById('avatar3dContainer');
+          if (c && c.clientWidth > 0) {
+            renderer.setSize(c.clientWidth, c.clientHeight);
+            camera.aspect = c.clientWidth / c.clientHeight;
+            camera.updateProjectionMatrix();
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
+```
